@@ -8,7 +8,7 @@ on:
       - "ESIK/settings.gradle.kts"
       - ".github/workflows/esik_android_ci.yml"
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "ESIK/android/**"
       - ".github/workflows/esik_android_ci.yml"
@@ -39,7 +39,7 @@ jobs:
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.3.1"
-      - name: Run Android unit tests
+          gradle-version: "8.13"
+      - name: Run Android unit tests and Kotlin compilation
         working-directory: ESIK
-        run: gradle testDebugUnitTest --warning-mode all
+        run: gradle assembleDebug testDebugUnitTest --warning-mode all
