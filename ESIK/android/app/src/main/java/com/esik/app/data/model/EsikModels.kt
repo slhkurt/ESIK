@@ -5,10 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(
-    tableName = "news_articles",
-    indices = [Index("expiresAtEpochMillis"), Index("publishedAtEpochMillis"), Index("isBookmarked"), Index("storyClusterId")]
-)
+@Entity(tableName = "news_articles", indices = [Index("expiresAtEpochMillis"), Index("publishedAtEpochMillis"), Index("isBookmarked"), Index("storyClusterId"), Index("category"), Index("city"), Index("countryCode")])
 data class NewsArticleEntity(
     @PrimaryKey val id: String,
     val title: String,
@@ -33,18 +30,7 @@ data class NewsArticleEntity(
     val isSeedData: Boolean = false
 )
 
-@Entity(
-    tableName = "news_comments",
-    foreignKeys = [
-        ForeignKey(
-            entity = NewsArticleEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["newsId"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ],
-    indices = [Index("newsId"), Index("expiresAtEpochMillis")]
-)
+@Entity(tableName = "news_comments", foreignKeys = [ForeignKey(entity = NewsArticleEntity::class, parentColumns = ["id"], childColumns = ["newsId"], onDelete = ForeignKey.CASCADE)], indices = [Index("newsId"), Index("expiresAtEpochMillis")])
 data class CommentModel(
     @PrimaryKey val id: String,
     val newsId: String,
@@ -55,10 +41,7 @@ data class CommentModel(
     val expiresAtEpochMillis: Long
 )
 
-@Entity(
-    tableName = "story_timeline",
-    indices = [Index("storyClusterId"), Index("expiresAtEpochMillis")]
-)
+@Entity(tableName = "story_timeline", indices = [Index("storyClusterId"), Index("expiresAtEpochMillis")])
 data class TimelineEventEntity(
     @PrimaryKey val id: String,
     val storyClusterId: String,
@@ -70,29 +53,9 @@ data class TimelineEventEntity(
     val expiresAtEpochMillis: Long
 )
 
-data class ChatMessageModel(
-    val id: String,
-    val conversationId: String,
-    val role: ChatMessageRole,
-    val content: String,
-    val createdAtEpochMillis: Long
-)
-
-enum class ChatMessageRole {
-    USER,
-    ASSISTANT,
-    SYSTEM
-}
-
-data class RadioStationModel(
-    val id: String,
-    val name: String,
-    val streamUrl: String,
-    val country: String,
-    val language: String,
-    val category: String,
-    val isDefault: Boolean
-)
+data class ChatMessageModel(val id: String, val conversationId: String, val role: ChatMessageRole, val content: String, val createdAtEpochMillis: Long)
+enum class ChatMessageRole { USER, ASSISTANT, SYSTEM }
+data class RadioStationModel(val id: String, val name: String, val streamUrl: String, val country: String, val language: String, val category: String, val isDefault: Boolean)
 
 data class LocationSelection(
     val scope: LocationScope = LocationScope.GLOBAL,
@@ -108,13 +71,7 @@ data class LocationSelection(
         else -> country
     }
 }
-
-enum class LocationScope {
-    GLOBAL,
-    COUNTRY,
-    REGION,
-    CITY
-}
+enum class LocationScope { GLOBAL, COUNTRY, REGION, CITY }
 
 data class UserPreferencesState(
     val themeMode: String = "SYSTEM",
@@ -122,32 +79,24 @@ data class UserPreferencesState(
     val dataSaverWifiOnly: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val audioAutoplayEnabled: Boolean = false,
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    val dailySummaryHour: Int = 20,
+    val dailySummaryMinute: Int = 30,
+    val followedKeywords: Set<String> = emptySet(),
+    val blockedUserIds: Set<String> = emptySet(),
+    val commentRulesAccepted: Boolean = false,
+    val weeklySummaryEnabled: Boolean = true,
+    val favoriteRadioStationIds: Set<String> = emptySet()
 )
 
 object EsikModelConverters {
-    fun locationFromFields(
-        scope: String,
-        countryCode: String,
-        country: String,
-        region: String,
-        city: String
-    ): LocationSelection = LocationSelection(
-        scope = runCatching { LocationScope.valueOf(scope) }.getOrDefault(LocationScope.GLOBAL),
-        countryCode = countryCode,
-        country = country,
-        region = region,
-        city = city
-    )
+    fun locationFromFields(scope: String, countryCode: String, country: String, region: String, city: String): LocationSelection =
+        LocationSelection(runCatching { LocationScope.valueOf(scope) }.getOrDefault(LocationScope.GLOBAL), countryCode, country, region, city)
 
     fun locationToFields(location: LocationSelection): Map<String, String> = mapOf(
-        "scope" to location.scope.name,
-        "countryCode" to location.countryCode,
-        "country" to location.country,
-        "region" to location.region,
-        "city" to location.city
+        "scope" to location.scope.name, "countryCode" to location.countryCode, "country" to location.country,
+        "region" to location.region, "city" to location.city
     )
 
-    fun chatRoleFromString(value: String): ChatMessageRole =
-        runCatching { ChatMessageRole.valueOf(value) }.getOrDefault(ChatMessageRole.USER)
+    fun chatRoleFromString(value: String): ChatMessageRole = runCatching { ChatMessageRole.valueOf(value) }.getOrDefault(ChatMessageRole.USER)
 }

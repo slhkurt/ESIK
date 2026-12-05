@@ -17,35 +17,27 @@ interface NewsDao {
     @Query("SELECT * FROM news_articles WHERE expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis DESC")
     fun observeLatest(nowMillis: Long): Flow<List<NewsArticleEntity>>
 
+    @Query("SELECT * FROM news_articles WHERE expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis DESC")
+    suspend fun getLatestActive(nowMillis: Long): List<NewsArticleEntity>
+
+    @Query("SELECT * FROM news_articles WHERE id = :articleId AND expiresAtEpochMillis > :nowMillis LIMIT 1")
+    suspend fun getArticle(articleId: String, nowMillis: Long): NewsArticleEntity?
+
     @Query("SELECT * FROM news_articles WHERE isBookmarked = 1 AND expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis DESC")
     fun observeFavorites(nowMillis: Long): Flow<List<NewsArticleEntity>>
 
     @Query("SELECT * FROM news_articles WHERE isBookmarked = 1 AND expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis DESC")
     suspend fun getFavorites(nowMillis: Long): List<NewsArticleEntity>
 
-    @Query("""
-        SELECT * FROM news_articles
-        WHERE expiresAtEpochMillis > :nowMillis
-          AND (title LIKE '%' || :query || '%' OR summary LIKE '%' || :query || '%' OR category LIKE '%' || :query || '%')
-        ORDER BY publishedAtEpochMillis DESC
-    """)
+    @Query("SELECT * FROM news_articles WHERE expiresAtEpochMillis > :nowMillis AND (title LIKE '%' || :query || '%' OR summary LIKE '%' || :query || '%' OR category LIKE '%' || :query || '%') ORDER BY publishedAtEpochMillis DESC")
     fun searchArticles(query: String, nowMillis: Long): Flow<List<NewsArticleEntity>>
 
-    @Query("""
-        SELECT * FROM story_timeline
-        WHERE storyClusterId = :clusterId AND expiresAtEpochMillis > :nowMillis
-        ORDER BY publishedAtEpochMillis ASC
-    """)
+    @Query("SELECT * FROM story_timeline WHERE storyClusterId = :clusterId AND expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis ASC")
     fun observeStoryTimeline(clusterId: String, nowMillis: Long): Flow<List<TimelineEventEntity>>
 
-    @Upsert
-    suspend fun upsertArticles(articles: List<NewsArticleEntity>)
-
-    @Upsert
-    suspend fun upsertTimelineEvents(events: List<TimelineEventEntity>)
-
-    @Upsert
-    suspend fun upsertComments(comments: List<CommentModel>)
+    @Upsert suspend fun upsertArticles(articles: List<NewsArticleEntity>)
+    @Upsert suspend fun upsertTimelineEvents(events: List<TimelineEventEntity>)
+    @Upsert suspend fun upsertComments(comments: List<CommentModel>)
 
     @Query("UPDATE news_articles SET isBookmarked = :bookmarked WHERE id = :articleId")
     suspend fun setBookmarked(articleId: String, bookmarked: Boolean)
@@ -53,11 +45,7 @@ interface NewsDao {
     @Query("UPDATE news_articles SET isLiked = CASE WHEN isLiked = 1 THEN 0 ELSE 1 END WHERE id = :articleId")
     suspend fun toggleLike(articleId: String)
 
-    @Query("""
-        UPDATE news_articles
-        SET readCount = readCount + 1, lastReadAtEpochMillis = :readAtEpochMillis
-        WHERE id = :articleId
-    """)
+    @Query("UPDATE news_articles SET readCount = readCount + 1, lastReadAtEpochMillis = :readAtEpochMillis WHERE id = :articleId")
     suspend fun updateReadMetrics(articleId: String, readAtEpochMillis: Long)
 
     @Query("DELETE FROM news_articles WHERE expiresAtEpochMillis <= :nowMillis")
@@ -69,18 +57,19 @@ interface NewsDao {
     @Query("DELETE FROM news_comments WHERE expiresAtEpochMillis <= :nowMillis")
     suspend fun deleteExpiredComments(nowMillis: Long): Int
 
-    @Query("""
-        DELETE FROM news_comments
-        WHERE newsId NOT IN (SELECT id FROM news_articles)
-    """)
+    @Query("DELETE FROM news_comments WHERE newsId NOT IN (SELECT id FROM news_articles)")
     suspend fun deleteOrphanComments(): Int
 
     @Transaction
-    suspend fun cleanExpiredData(nowMillis: Long): Int {
-        val deletedArticles = deleteExpiredArticles(nowMillis)
-        val deletedTimeline = deleteExpiredTimelineEvents(nowMillis)
-        val deletedComments = deleteExpiredComments(nowMillis)
-        val orphanComments = deleteOrphanComments()
-        return deletedArticles + deletedTimeline + deletedComments + orphanComments
-    }
+    suspend fun cleanExpiredData(nowMillis: Long): Int =
+        deleteExpiredArticles(nowMillis) + deleteExpiredTimelineEvents(nowMillis) + deleteExpiredComments(nowMillis) + deleteOrphanComments()
+
+    @Query("DELETE FROM news_comments")
+    suspend fun deleteAllComments()
+
+    @Query("DELETE FROM story_timeline")
+    suspend fun deleteAllTimelineEvents()
+
+    @Query("DELETE FROM news_articles")
+    suspend fun deleteAllArticles()
 }
