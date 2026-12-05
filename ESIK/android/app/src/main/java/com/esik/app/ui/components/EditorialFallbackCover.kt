@@ -27,6 +27,7 @@ fun EditorialFallbackCover(
     isCellularNetwork: Boolean = false
 ) {
     val colors = categoryColors(category)
+    val isDataSaverFallback = shouldSkipRemoteImage(dataSaverWifiOnly, isCellularNetwork)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -79,7 +80,7 @@ fun EditorialFallbackCover(
             }
         }
         Text(
-            text = category.uppercase(),
+            text = if (isDataSaverFallback) "$category · VERİ TASARRUFU" else category.uppercase(),
             modifier = Modifier.padding(16.dp),
             color = colors.first,
             style = MaterialTheme.typography.labelLarge,
@@ -87,6 +88,9 @@ fun EditorialFallbackCover(
         )
     }
 }
+
+fun shouldSkipRemoteImage(dataSaverWifiOnly: Boolean, isCellularNetwork: Boolean): Boolean =
+    dataSaverWifiOnly && isCellularNetwork
 
 private fun categoryColors(category: String): Pair<Color, Color> = when (category.lowercase()) {
     "dünya", "world" -> Color(0xFF355C7D) to Color(0xFF83B5D1)
