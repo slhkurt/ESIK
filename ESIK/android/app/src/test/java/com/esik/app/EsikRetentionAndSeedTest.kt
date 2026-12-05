@@ -1,6 +1,8 @@
 package com.esik.app
 
-import com.esik.app.data.model.NewsArticleEntity
+import com.esik.app.data.model.EsikModelConverters
+import com.esik.app.data.model.LocationScope
+import com.esik.app.ui.components.shouldSkipRemoteImage
 import com.esik.app.data.seed.SeedDataProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,6 +53,41 @@ class EsikRetentionAndSeedTest {
         assertTrue(SeedDataProvider.isWithinRetention(valid, now))
         assertFalse(SeedDataProvider.isWithinRetention(valid.copy(expiresAtEpochMillis = now), now))
         assertFalse(SeedDataProvider.isWithinRetention(valid.copy(expiresAtEpochMillis = valid.expiresAtEpochMillis + 1L), now))
+    }
+
+    @Test
+    fun dataSaverSkipsRemoteImagesOnlyOnCellularNetworks() {
+        assertTrue(shouldSkipRemoteImage(dataSaverWifiOnly = true, isCellularNetwork = true))
+        assertFalse(shouldSkipRemoteImage(dataSaverWifiOnly = true, isCellularNetwork = false))
+        assertFalse(shouldSkipRemoteImage(dataSaverWifiOnly = false, isCellularNetwork = true))
+    }
+
+    @Test
+    fun locationConvertersPreserveGlobalAndCitySelections() {
+        val location = EsikModelConverters.locationFromFields(
+            scope = LocationScope.CITY.name,
+            countryCode = "TR",
+            country = "Türkiye",
+            region = "İstanbul",
+            city = "Büyükçekmece"
+        )
+        val fields = EsikModelConverters.locationToFields(location)
+        assertEquals("CITY", fields["scope"])
+        assertEquals("TR", fields["countryCode"])
+        assertEquals("Büyükçekmece", fields["city"])
+        assertEquals("Büyükçekmece / İstanbul, Türkiye", location.displayName())
+    }
+
+    @Test
+    fun invalidLocationScopeFallsBackToGlobal() {
+        val location = EsikModelConverters.locationFromFields(
+            scope = "INVALID",
+            countryCode = "",
+            country = "Küresel",
+            region = "",
+            city = ""
+        )
+        assertEquals(LocationScope.GLOBAL, location.scope)
     }
 
     @Test
