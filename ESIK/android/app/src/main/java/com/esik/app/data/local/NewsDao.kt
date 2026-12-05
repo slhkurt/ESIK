@@ -21,6 +21,9 @@ interface NewsDao {
     suspend fun getLatestActive(nowMillis: Long): List<NewsArticleEntity>
 
     @Query("SELECT * FROM news_articles WHERE id = :articleId AND expiresAtEpochMillis > :nowMillis LIMIT 1")
+    fun observeArticle(articleId: String, nowMillis: Long): Flow<NewsArticleEntity?>
+
+    @Query("SELECT * FROM news_articles WHERE id = :articleId AND expiresAtEpochMillis > :nowMillis LIMIT 1")
     suspend fun getArticle(articleId: String, nowMillis: Long): NewsArticleEntity?
 
     @Query("SELECT * FROM news_articles WHERE isBookmarked = 1 AND expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis DESC")
