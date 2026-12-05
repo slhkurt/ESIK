@@ -7,7 +7,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.esik.app.core.database.EsikDatabase
+import com.esik.app.data.local.EsikDatabase
 import java.util.concurrent.TimeUnit
 
 class NewsRetentionWorker(
