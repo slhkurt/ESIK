@@ -1,0 +1,209 @@
+"""EŞİK RSS/AI pipeline. Secrets are read only from the environment."""
+from __future__ import annotations
+import calendar, hashlib, json, logging, os, re
+from datetime import datetime, timezone
+from typing import Any
+from urllib.parse import urlparse
+import feedparser
+import trafilatura
+from bs4 import BeautifulSoup
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(), format="%(asctime)s %(levelname)s %(message)s")
+LOG = logging.getLogger("esik")
+RETENTION_MS = 604_800_000
+AI_SYSTEM_INSTRUCTION = "Yalnızca sağlanan güncel haber başlıkları ve özetlerinden tarafsız bilgi aktar; tıbbi, sağlık, hukuki veya yatırım/finansal tavsiye verme; veritabanında olmayan hiçbir bilgiyi uydurma."
+CATEGORIES = ("Gündem", "Dünya", "Ekonomi", "Teknoloji", "Bilim", "Spor", "Kültür", "Diğer")
+DEFAULT_FEEDS = [
+    {"url": "https://feeds.bbci.co.uk/news/world/rss.xml", "scope": "GLOBAL", "countryCode": "", "country": "Küresel", "region": "", "city": ""},
+    {"url": "https://www.theguardian.com/world/rss", "scope": "GLOBAL", "countryCode": "", "country": "Küresel", "region": "", "city": ""},
+    {"url": "https://www.trthaber.com/sondakika.rss", "scope": "COUNTRY", "countryCode": "TR", "country": "Türkiye", "region": "", "city": ""},
+]
+
+def expiry_epoch_millis(published_at_epoch_millis: int) -> int:
+    if published_at_epoch_millis < 0:
+        raise ValueError("published timestamp must be non-negative")
+    return published_at_epoch_millis + RETENTION_MS
+
+def clean_text(value: str) -> str:
+    return re.sub(r"\s+", " ", BeautifulSoup(value or "", "html.parser").get_text(" ", strip=True)).strip()
+
+def cluster_id(title: str, published_ms: int) -> str:
+    normalized = re.sub(r"[^a-z0-9çğıöşü]+", " ", title.lower()).strip()
+    return hashlib.sha256(f"{normalized}|{published_ms // 86_400_000}".encode()).hexdigest()[:24]
+
+def feeds_from_environment() -> list[dict[str, str]]:
+    raw = os.getenv("ESIK_RSS_FEEDS_JSON")
+    if not raw:
+        return DEFAULT_FEEDS
+    data = json.loads(raw)
+    if not isinstance(data, list):
+        raise ValueError("ESIK_RSS_FEEDS_JSON must be a JSON array")
+    feeds = []
+    for item in data:
+        if not isinstance(item, dict) or not item.get("url"):
+            raise ValueError("Every feed requires url")
+        parsed = urlparse(str(item["url"]))
+        if parsed.scheme not in ("http", "https"):
+            raise ValueError("RSS URL must use HTTP or HTTPS")
+        country = str(item.get("country", "Küresel"))
+        city = str(item.get("city", ""))
+        feeds.append({"url": str(item["url"]),
+                      "scope": str(item.get("scope", "GLOBAL" if country == "Küresel" and not city else "CITY" if city else "COUNTRY")),
+                      "countryCode": str(item.get("countryCode", "")),
+                      "country": country,
+                      "region": str(item.get("region", "")),
+                      "city": city})
+    return feeds
+
+def published_ms(entry: Any, now_ms: int) -> int:
+    parsed = getattr(entry, "published_parsed", None) or getattr(entry, "updated_parsed", None)
+    return calendar.timegm(parsed) * 1000 if parsed else now_ms
+
+def article_text(url: str, fallback: str) -> str:
+    try:
+        downloaded = trafilatura.fetch_url(url)
+        extracted = trafilatura.extract(downloaded, include_comments=False, include_tables=False) if downloaded else None
+        return clean_text(extracted or fallback)[:12000]
+    except Exception:
+        LOG.exception("Article text extraction failed: %s", url)
+        return clean_text(fallback)[:12000]
+
+def collect_entries(feeds: list[dict[str, str]], now_ms: int) -> list[dict[str, Any]]:
+    rows = []
+    for feed in feeds:
+        try:
+            parsed = feedparser.parse(feed["url"])
+            if getattr(parsed, "bozo", False):
+                LOG.warning("RSS parse warning %s: %s", feed["url"], parsed.get("bozo_exception"))
+            source = clean_text(parsed.feed.get("title", urlparse(feed["url"]).netloc))
+            for entry in parsed.entries:
+                title = clean_text(entry.get("title", ""))
+                url = str(entry.get("link", "")).strip()
+                if not title or urlparse(url).scheme not in ("http", "https"):
+                    continue
+                pub = published_ms(entry, now_ms)
+                if pub > now_ms + 300_000 or now_ms - pub > RETENTION_MS:
+                    continue
+                fallback = clean_text(entry.get("summary", entry.get("description", "")))
+                rows.append({"title": title, "text": article_text(url, fallback), "sourceName": source,
+                             "sourceUrl": url, "publishedAtEpochMillis": pub,
+                             "location": {"scope": feed["scope"], "countryCode": feed["countryCode"],
+                                          "country": feed["country"], "region": feed["region"],
+                                          "city": feed["city"]}})
+        except Exception:
+            LOG.exception("Feed failed: %s", feed["url"])
+    return rows
+
+def group_stories(entries: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in entries:
+        groups.setdefault(cluster_id(row["title"], row["publishedAtEpochMillis"]), []).append(row)
+    return list(groups.values())
+
+def ai_summary(group: list[dict[str, Any]], api_key: str | None) -> dict[str, Any]:
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is missing")
+    from google import genai
+    source_text = "\n\n".join(
+        f"Kaynak: {item['sourceName']}\nBaşlık: {item['title']}\nMetin: {item['text'][:4500]}"
+        for item in group[:8]
+    )
+    prompt = (AI_SYSTEM_INSTRUCTION + " Türkçe ve tarafsız yanıt ver. Clickbait ifadelerini çıkar. "
+              "Yalnızca kaynaklarda doğrulanan bilgileri kullan. JSON nesnesi döndür: title, "
+              "summaryBullets (tam 3 kısa madde), category, sourceComparisonNote. "
+              f"Kategori seçenekleri: {', '.join(CATEGORIES)}.\nKaynaklar:\n{source_text}")
+    client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
+        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"), contents=prompt,
+        config={"system_instruction": AI_SYSTEM_INSTRUCTION, "response_mime_type": "application/json"})
+    result = json.loads(response.text or "{}")
+    title, bullets = clean_text(str(result.get("title", ""))), result.get("summaryBullets")
+    if not title or not isinstance(bullets, list) or len(bullets) != 3 or any(not clean_text(str(x)) for x in bullets):
+        raise ValueError("AI response must have a title and exactly three non-empty bullets")
+    category = str(result.get("category", "Diğer"))
+    if category not in CATEGORIES:
+        category = "Diğer"
+    return {"title": title, "summaryBullets": [clean_text(str(x)) for x in bullets],
+            "category": category, "sourceComparisonNote": clean_text(str(result.get("sourceComparisonNote", "")))[:1000]}
+
+def validate_document(doc: dict[str, Any], now_ms: int | None = None) -> None:
+    required = {"newsId", "title", "summaryBullets", "category", "location", "verifiedSourceCount",
+                "sourceComparisonNote", "storyClusterId", "sourceName", "sourceUrl",
+                "publishedAtEpochMillis", "expiresAtEpochMillis", "expiresAt"}
+    missing = required - doc.keys()
+    if missing:
+        raise ValueError(f"Missing fields: {sorted(missing)}")
+    if not isinstance(doc["summaryBullets"], list) or len(doc["summaryBullets"]) != 3:
+        raise ValueError("Exactly three summary bullets required")
+    if int(doc["expiresAtEpochMillis"]) != expiry_epoch_millis(int(doc["publishedAtEpochMillis"])):
+        raise ValueError("Invalid seven-day expiry")
+    if now_ms is not None and int(doc["expiresAtEpochMillis"]) <= now_ms:
+        raise ValueError("Expired content cannot be stored")
+
+def firestore_client() -> Any:
+    import firebase_admin
+    from firebase_admin import credentials, firestore
+    if not firebase_admin._apps:
+        raw = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
+        if raw:
+            firebase_admin.initialize_app(credentials.Certificate(json.loads(raw)))
+        else:
+            firebase_admin.initialize_app()
+    return firestore.client()
+
+def remove_expired(db: Any, now_ms: int) -> int:
+    removed = 0
+    for collection_name in ("news", "events"):
+        for snapshot in db.collection(collection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
+            snapshot.reference.delete()
+            removed += 1
+    for subcollection_name in ("comments", "timeline"):
+        for snapshot in db.collection_group(subcollection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
+            snapshot.reference.delete()
+            removed += 1
+    return removed
+
+def run() -> dict[str, int]:
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    feeds = feeds_from_environment()
+    entries = collect_entries(feeds, now_ms)
+    groups = group_stories(entries)
+    db = firestore_client()
+    deleted = remove_expired(db, now_ms)
+    written = failed = 0
+    api_key = os.getenv("GEMINI_API_KEY")
+    for group in groups:
+        try:
+            summary = ai_summary(group, api_key)
+            primary = group[0]
+            published = min(int(item["publishedAtEpochMillis"]) for item in group)
+            expires = expiry_epoch_millis(published)
+            if expires <= now_ms:
+                continue
+            story_id = cluster_id(primary["title"], published)
+            news_id = hashlib.sha256(story_id.encode()).hexdigest()[:32]
+            document = {"newsId": news_id, **summary, "location": primary["location"],
+                        "verifiedSourceCount": len({item["sourceName"] for item in group}),
+                        "storyClusterId": story_id, "sourceName": primary["sourceName"],
+                        "sourceUrl": primary["sourceUrl"], "publishedAtEpochMillis": published,
+                        "expiresAtEpochMillis": expires,
+                        "expiresAt": datetime.fromtimestamp(expires / 1000, tz=timezone.utc)}
+            validate_document(document, now_ms)
+            db.collection("news").document(news_id).set(document, merge=True)
+            written += 1
+        except Exception:
+            failed += 1
+            LOG.exception("Story cluster failed: %s", group[0].get("title", "unknown"))
+    totals = {"feeds": len(feeds), "entries": len(entries), "clusters": len(groups),
+              "written": written, "deleted": deleted, "failed": failed}
+    LOG.info("Pipeline totals: %s", json.dumps(totals, ensure_ascii=False))
+    return totals
+
+if __name__ == "__main__":
+    try:
+        totals = run()
+        if totals["failed"]:
+            raise SystemExit(1)
+    except Exception:
+        LOG.exception("EŞİK pipeline failed")
+        raise

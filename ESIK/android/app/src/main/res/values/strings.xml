@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="app_name">EŞİK</string>
+ <string name="widget_description">EŞİK son haberler</string>
+ <string name="notification_channel_news">Haber bildirimleri</string>
+ <string name="notification_channel_audio">Sesli haber oynatıcı</string>
+ <string name="default_location">Küresel</string>
+</resources>
