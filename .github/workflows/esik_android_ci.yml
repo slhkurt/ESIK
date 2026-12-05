@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: esik-android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android-unit-tests:
     runs-on: ubuntu-latest
