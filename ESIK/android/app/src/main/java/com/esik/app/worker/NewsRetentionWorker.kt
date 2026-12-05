@@ -16,10 +16,8 @@ class NewsRetentionWorker(
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result = try {
         val now = System.currentTimeMillis()
-        val dao = EsikDatabase.getInstance(applicationContext).retentionDao()
-        val deleted = dao.deleteExpiredNews(now) +
-            dao.deleteExpiredTimeline(now) +
-            dao.deleteExpiredComments(now)
+        val dao = EsikDatabase.getInstance(applicationContext).newsDao()
+        val deleted = dao.cleanExpiredData(now)
         Log.i(TAG, "Deleted $deleted expired local records")
         Result.success()
     } catch (exception: Exception) {
