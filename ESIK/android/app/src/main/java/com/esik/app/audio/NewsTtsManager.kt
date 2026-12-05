@@ -25,6 +25,7 @@ class NewsTtsManager(context: Context) : TextToSpeech.OnInitListener {
 
     init { engine = TextToSpeech(appContext, this) }
 
+    @Deprecated("Required by the TextToSpeech.OnInitListener callback contract")
     override fun onInit(status: Int) {
         initialized = status == TextToSpeech.SUCCESS
         if (initialized) {
