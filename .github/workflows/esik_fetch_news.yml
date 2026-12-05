@@ -50,4 +50,5 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          ESIK_RSS_FEEDS_JSON: ${{ vars.ESIK_RSS_FEEDS_JSON }}
         run: python scraper_ai.py
