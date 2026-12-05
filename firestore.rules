@@ -79,7 +79,8 @@ service cloud.firestore {
         && request.resource.data.expiresAtEpochMillis <= request.resource.data.createdAtEpochMillis + 604800000
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt.toMillis() == request.resource.data.expiresAtEpochMillis;
-      allow read, update, delete: if false;
+      allow read, delete: if owns('reporterUid');
+      allow update: if false;
     }
 
     match /user_preferences/{preferenceId} {
