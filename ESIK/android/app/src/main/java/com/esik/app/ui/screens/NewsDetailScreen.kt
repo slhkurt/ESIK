@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -63,7 +63,7 @@ fun NewsDetailScreen(
     var shareVisible by remember(newsId) { mutableStateOf(false) }
     var isSpeaking by remember(newsId) { mutableStateOf(false) }
     var fontScale by remember(newsId) { mutableFloatStateOf(1f) }
-    val scrollState = rememberScrollState()
+    val listState = rememberLazyListState()
     val nowMillis = System.currentTimeMillis()
     val comments by dao.observeComments(newsId, nowMillis).collectAsState(initial = emptyList())
     val clusterId = article?.storyClusterId.orEmpty()
@@ -86,7 +86,7 @@ fun NewsDetailScreen(
             Text("EŞİK • HABER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
         LinearProgressIndicator(
-            progress = { if (scrollState.maxValue == 0) 0f else scrollState.value.toFloat() / scrollState.maxValue.toFloat() },
+            progress = {\n                val total = listState.layoutInfo.totalItemsCount\n                if (total <= 1) 0f else (listState.firstVisibleItemIndex.toFloat() / (total - 1).toFloat()).coerceIn(0f, 1f)\n            },
             Modifier.fillMaxWidth()
         )
         when {
@@ -97,7 +97,7 @@ fun NewsDetailScreen(
                 val bullets = current.summary.lines().map { it.trim().removePrefix("•").removePrefix("-").trim() }.filter { it.isNotBlank() }.take(3)
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    state = androidx.compose.foundation.lazy.rememberLazyListState(),
+                    state = listState,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
