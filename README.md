@@ -11,3 +11,17 @@ Secrets: `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON`. Bu değerleri repoya
 Backend testleri: `python -m pip install -r ESIK/backend/requirements.txt && python -m pytest ESIK/backend/test_scraper_logic.py -q`.
 
 Her haber, olay zaman çizelgesi ve yorum 604800000 ms sonra sona erer. Firestore TTL için `expiresAt` alanı etkinleştirilmelidir.
+
+## Firebase / Firestore deployment
+
+1. Firebase Console'da Authentication > Sign-in method bölümünden Anonymous girişini etkinleştirin.
+2. Firestore Database oluşturun.
+3. Repository kökünde Firebase CLI ile `firebase deploy --only firestore:rules` komutunu çalıştırın. Bu işlem `firestore.rules` dosyasını yayımlar.
+4. GitHub Actions Secrets bölümüne `GEMINI_API_KEY` ve `FIREBASE_SERVICE_ACCOUNT_JSON` ekleyin. İkinci değer, Firestore yazma yetkisi olan servis hesabının JSON içeriğidir; repoya veya Android uygulamasına koymayın.
+5. Actions Variables bölümünde isteğe bağlı `ESIK_RSS_FEEDS_JSON` değişkenini JSON feed listesi olarak tanımlayın. Tanımlanmazsa backend içindeki varsayılan RSS listesi kullanılır.
+6. Android için Firebase Android uygulaması `com.esik.app` kimliğiyle kaydedilmeli ve `ESIK/android/app/google-services.json` dosyası yerel build ortamına eklenmelidir. Bu dosyayı Git'e göndermeyin.
+7. Gemini proxy adresi Android Gradle özelliği `esikGeminiProxyUrl` ile verilmelidir. Proxy, Firebase ID token doğrulaması yapar.
+
+Firestore haber belgeleri `news_articles` koleksiyonuna yazılır. Android istemcisi aynı koleksiyondan `title`, `summary`, `category`, `sourceName`, `sourceUrl`, `sourceComparisonNote`, `verifiedSourceCount`, `storyClusterId`, `countryCode`, `country`, `region`, `city`, `publishedAtEpochMillis` ve `expiresAtEpochMillis` alanlarını okur. Yorumlar `news_comments`, kullanıcı bildirimleri `user_reports` koleksiyonundadır.
+
+Güvenlik kuralları istemci haber yazımını kapatır; haberler yalnızca güvenilir backend servis hesabı tarafından yazılır. Yorum ve bildirim oluşturma işlemleri oturum UID'siyle sınırlandırılır. Kuralları yayımlamadan gerçek kullanıcı verisiyle canlıya çıkmayın.
