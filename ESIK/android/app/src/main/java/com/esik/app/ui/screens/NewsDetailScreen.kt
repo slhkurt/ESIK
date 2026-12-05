@@ -86,7 +86,10 @@ fun NewsDetailScreen(
             Text("EŞİK • HABER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
         LinearProgressIndicator(
-            progress = {\n                val total = listState.layoutInfo.totalItemsCount\n                if (total <= 1) 0f else (listState.firstVisibleItemIndex.toFloat() / (total - 1).toFloat()).coerceIn(0f, 1f)\n            },
+            progress = {
+                val total = listState.layoutInfo.totalItemsCount
+                if (total <= 1) 0f else (listState.firstVisibleItemIndex.toFloat() / (total - 1).toFloat()).coerceIn(0f, 1f)
+            },
             Modifier.fillMaxWidth()
         )
         when {
