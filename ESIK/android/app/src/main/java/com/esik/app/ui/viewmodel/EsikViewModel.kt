@@ -226,7 +226,8 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 val documents = withContext(Dispatchers.IO) {
                     (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection("news_articles")
                         .whereGreaterThan("expiresAtEpochMillis", System.currentTimeMillis())
-                        .orderBy("expiresAtEpochMillis")
+                        .orderBy("expiresAtEpochMillis", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                        .orderBy("publishedAtEpochMillis", com.google.firebase.firestore.Query.Direction.DESCENDING)
                         .limit(150)
                         .get().await().documents
                 }
