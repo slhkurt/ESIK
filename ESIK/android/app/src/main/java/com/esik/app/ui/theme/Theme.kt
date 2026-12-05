@@ -48,8 +48,10 @@ private val EsikDarkColorScheme = darkColorScheme(
 @Composable
 fun EsikTheme(
     mode: EsikThemeMode = EsikThemeMode.SYSTEM,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    require(!dynamicColor) { "Dynamic color is intentionally disabled for EŞİK." }
     val useDarkTheme = when (mode) {
         EsikThemeMode.SYSTEM -> isSystemInDarkTheme()
         EsikThemeMode.LIGHT -> false
