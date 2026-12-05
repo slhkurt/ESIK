@@ -157,6 +157,37 @@ def build_news_document(group: list[dict[str, Any]], summary: dict[str, Any], no
     }
 
 
+def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any]) -> tuple[str, dict[str, Any], list[dict[str, Any]]]:
+    if not group:
+        raise ValueError("A timeline requires at least one source item")
+    story_id = cluster_id(group[0]["title"], min(int(item["publishedAtEpochMillis"]) for item in group))
+    latest_published = max(int(item["publishedAtEpochMillis"]) for item in group)
+    event_expiry = expiry_epoch_millis(latest_published)
+    event_document = {
+        "storyClusterId": story_id,
+        "title": clean_text(str(summary["title"])),
+        "publishedAtEpochMillis": latest_published,
+        "expiresAtEpochMillis": event_expiry,
+        "expiresAt": datetime.fromtimestamp(event_expiry / 1000, tz=timezone.utc),
+    }
+    timeline_documents = []
+    for item in group:
+        published = int(item["publishedAtEpochMillis"])
+        expires = expiry_epoch_millis(published)
+        event_id = hashlib.sha256(str(item["sourceUrl"]).encode()).hexdigest()[:32]
+        timeline_documents.append({
+            "storyClusterId": story_id,
+            "title": clean_text(str(item["title"])),
+            "description": clean_text(str(item.get("text", "")))[:1200],
+            "sourceName": clean_text(str(item["sourceName"])),
+            "sourceUrl": str(item["sourceUrl"]),
+            "publishedAtEpochMillis": published,
+            "expiresAtEpochMillis": expires,
+            "expiresAt": datetime.fromtimestamp(expires / 1000, tz=timezone.utc),
+        })
+    return story_id, event_document, timeline_documents
+
+
 def validate_document(doc: dict[str, Any], now_ms: int | None = None) -> None:
     required = {"newsId", "title", "summary", "summaryBullets", "category", "verifiedSourceCount",
                 "sourceComparisonNote", "storyClusterId", "sourceName", "sourceUrl", "countryCode",
@@ -186,7 +217,7 @@ def firestore_client() -> Any:
 
 def remove_expired(db: Any, now_ms: int) -> int:
     removed = 0
-    for collection_name in ("news_articles", "events", "news_comments"):
+    for collection_name in ("news_articles", "events", "news_comments", "reported_comments", "user_reports"):
         for snapshot in db.collection(collection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
             snapshot.reference.delete()
             removed += 1
@@ -213,6 +244,12 @@ def run() -> dict[str, int]:
                 continue
             validate_document(document, now_ms)
             db.collection("news_articles").document(document["newsId"]).set(document, merge=True)
+            story_id, event_document, timeline_documents = build_timeline_documents(group, summary)
+            event_reference = db.collection("events").document(story_id)
+            event_reference.set(event_document, merge=True)
+            for timeline_document in timeline_documents:
+                timeline_id = hashlib.sha256(timeline_document["sourceUrl"].encode()).hexdigest()[:32]
+                event_reference.collection("timeline").document(timeline_id).set(timeline_document, merge=True)
             written += 1
         except Exception:
             failed += 1

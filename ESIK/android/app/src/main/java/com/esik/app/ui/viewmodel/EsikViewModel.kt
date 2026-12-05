@@ -29,6 +29,7 @@ import com.esik.app.domain.RecommendedArticle
 import com.esik.app.service.EsikAudioService
 import com.esik.app.worker.NewsRetentionWorker
 import com.esik.app.worker.DailySummaryWorker
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
@@ -328,7 +329,11 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferencesStore.setCommentRulesAccepted(accepted) }
     }
 
-    fun submitComment(articleId: String, body: String): Result<Unit> {
+    fun submitComment(
+        articleId: String,
+        body: String,
+        onComplete: (Result<Unit>) -> Unit = {}
+    ): Result<Unit> {
         val text = body.trim()
         if (!currentPreferences.commentRulesAccepted) return Result.failure(IllegalStateException("Yorum yazmadan önce Topluluk Kuralları'nı onaylamalısın."))
         if (text.length !in 3..1000) return Result.failure(IllegalArgumentException("Yorum 3–1000 karakter arasında olmalıdır."))
@@ -339,16 +344,40 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
             return Result.failure(IllegalArgumentException("Yorum spam olarak değerlendirildi."))
         }
         val user = auth?.currentUser ?: return Result.failure(IllegalStateException("Yorum yapmak için giriş yapmalısın."))
+        val database = firestore ?: return Result.failure(IllegalStateException("Firebase yapılandırılmadı."))
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            val comment = CommentModel(UUID.randomUUID().toString(), articleId, user.uid, user.displayName ?: "EŞİK okuyucusu", text, now, now + 604_800_000L)
-            runCatching {
-                dao.upsertComments(listOf(comment))
-                (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection("news_comments").document(comment.id).set(
-                    mapOf("id" to comment.id, "newsId" to articleId, "authorId" to user.uid, "authorDisplayName" to comment.authorDisplayName, "body" to text, "publishedAtEpochMillis" to now, "expiresAtEpochMillis" to comment.expiresAtEpochMillis)
+            val comment = CommentModel(
+                UUID.randomUUID().toString(),
+                articleId,
+                user.uid,
+                user.displayName ?: "EŞİK okuyucusu",
+                text,
+                now,
+                now + 604_800_000L
+            )
+            val result = runCatching {
+                database.collection("news_comments").document(comment.id).set(
+                    mapOf(
+                        "id" to comment.id,
+                        "newsId" to articleId,
+                        "authorId" to user.uid,
+                        "authorDisplayName" to comment.authorDisplayName,
+                        "body" to text,
+                        "publishedAtEpochMillis" to now,
+                        "expiresAtEpochMillis" to comment.expiresAtEpochMillis,
+                        "expiresAt" to Timestamp(java.util.Date(comment.expiresAtEpochMillis))
+                    )
                 ).await()
+                dao.upsertComments(listOf(comment))
                 recordComment(articleId)
-            }.onFailure { mutableUi.value = mutableUi.value.copy(snackbarMessage = "Yorum gönderilemedi: ${it.message}") }
+            }
+            result.onSuccess {
+                mutableUi.value = mutableUi.value.copy(snackbarMessage = "Yorumun yayımlandı.")
+            }.onFailure {
+                mutableUi.value = mutableUi.value.copy(snackbarMessage = "Yorum gönderilemedi: ${it.message}")
+            }
+            onComplete(result)
         }
         return Result.success(Unit)
     }
@@ -356,8 +385,20 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
     private fun submitReport(type: String, targetId: String, reason: String) {
         viewModelScope.launch {
             runCatching {
-                (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection("user_reports").add(
-                    mapOf("type" to type, "targetId" to targetId, "reason" to reason, "reporterUid" to auth?.currentUser?.uid, "createdAtEpochMillis" to System.currentTimeMillis())
+                val now = System.currentTimeMillis()
+                val expiresAt = now + 604_800_000L
+                val user = auth?.currentUser ?: throw IllegalStateException("Bildirim göndermek için oturum açmalısın.")
+                val collection = if (type == "comment") "reported_comments" else "user_reports"
+                (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection(collection).add(
+                    mapOf(
+                        "type" to type,
+                        "targetId" to targetId,
+                        "reason" to reason,
+                        "reporterUid" to user.uid,
+                        "createdAtEpochMillis" to now,
+                        "expiresAtEpochMillis" to expiresAt,
+                        "expiresAt" to Timestamp(java.util.Date(expiresAt))
+                    )
                 ).await()
             }.onSuccess { mutableUi.value = mutableUi.value.copy(snackbarMessage = "Bildirimin alındı. Teşekkür ederiz.") }
                 .onFailure { mutableUi.value = mutableUi.value.copy(snackbarMessage = "Bildirim gönderilemedi. Daha sonra tekrar dene.") }
@@ -441,6 +482,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 val uid = user.uid
                 val ownedQueries = listOf(
                     "news_comments" to "authorId",
+                    "reported_comments" to "reporterUid",
                     "user_reports" to "reporterUid",
                     "user_preferences" to "uid",
                     "chat_messages" to "userId"

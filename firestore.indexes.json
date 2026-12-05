@@ -13,6 +13,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "news_comments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "newsId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAtEpochMillis",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

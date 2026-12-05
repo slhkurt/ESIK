@@ -25,6 +25,7 @@ class NewsTtsManager(context: Context) : TextToSpeech.OnInitListener {
 
     init { engine = TextToSpeech(appContext, this) }
 
+    @Deprecated("Required by the TextToSpeech.OnInitListener callback contract")
     override fun onInit(status: Int) {
         initialized = status == TextToSpeech.SUCCESS
         if (initialized) {
@@ -44,7 +45,7 @@ class NewsTtsManager(context: Context) : TextToSpeech.OnInitListener {
                         utteranceId.startsWith("single:") -> releaseAudioFocus()
                     }
                 }
-                @Deprecated("Deprecated in Java")
+                @Suppress("OVERRIDE_DEPRECATION")
                 override fun onError(utteranceId: String) { releaseAudioFocus() }
             })
         }

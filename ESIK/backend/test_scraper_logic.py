@@ -1,6 +1,6 @@
 from datetime import datetime,timezone
 import pytest
-from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,cluster_id,build_news_document,validate_document
+from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,cluster_id,build_news_document,build_timeline_documents,validate_document
 
 def doc():
  pub=1_800_000_000_000; exp=pub+RETENTION_MS
@@ -63,3 +63,19 @@ def test_build_news_document_matches_android_firestore_contract():
  assert document["verifiedSourceCount"] == 2
  assert document["publishedAtEpochMillis"] == 1_800_000_000_000
  assert document["expiresAtEpochMillis"] == 1_800_000_000_000 + RETENTION_MS
+
+
+def test_timeline_documents_follow_seven_day_retention():
+ group = [
+  {"title":"İlk gelişme","sourceName":"Kaynak A","sourceUrl":"https://example.org/a","text":"İlk gelişmenin ayrıntıları","publishedAtEpochMillis":1_800_000_000_000},
+  {"title":"İkinci gelişme","sourceName":"Kaynak B","sourceUrl":"https://example.org/b","text":"İkinci gelişmenin ayrıntıları","publishedAtEpochMillis":1_800_000_100_000},
+ ]
+ story_id, event_document, timeline = build_timeline_documents(group, {"title":"Birleştirilmiş olay"})
+ assert story_id
+ assert event_document["storyClusterId"] == story_id
+ assert event_document["expiresAtEpochMillis"] == event_document["publishedAtEpochMillis"] + RETENTION_MS
+ assert len(timeline) == 2
+ for item in timeline:
+  assert item["storyClusterId"] == story_id
+  assert item["expiresAtEpochMillis"] == item["publishedAtEpochMillis"] + RETENTION_MS
+  assert item["sourceUrl"].startswith("https://")
