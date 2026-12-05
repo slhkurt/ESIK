@@ -2,6 +2,7 @@ package com.esik.app
 
 import com.esik.app.data.model.EsikModelConverters
 import com.esik.app.data.model.LocationScope
+import com.esik.app.data.local.EsikRoomConverters
 import com.esik.app.ui.components.shouldSkipRemoteImage
 import com.esik.app.data.seed.SeedDataProvider
 import org.junit.Assert.assertEquals
@@ -76,6 +77,28 @@ class EsikRetentionAndSeedTest {
         assertEquals("TR", fields["countryCode"])
         assertEquals("Büyükçekmece", fields["city"])
         assertEquals("Büyükçekmece / İstanbul, Türkiye", location.displayName())
+    }
+
+    @Test
+    fun roomLocationConverterRoundTripsCityAndEmptyGlobalFields() {
+        val converters = EsikRoomConverters()
+        val city = EsikModelConverters.locationFromFields(
+            scope = "CITY",
+            countryCode = "TR",
+            country = "Türkiye",
+            region = "İstanbul",
+            city = "Büyükçekmece"
+        )
+        assertEquals(city, converters.stringToLocation(converters.locationToString(city)))
+
+        val global = EsikModelConverters.locationFromFields(
+            scope = "GLOBAL",
+            countryCode = "",
+            country = "Küresel",
+            region = "",
+            city = ""
+        )
+        assertEquals(global, converters.stringToLocation(converters.locationToString(global)))
     }
 
     @Test
