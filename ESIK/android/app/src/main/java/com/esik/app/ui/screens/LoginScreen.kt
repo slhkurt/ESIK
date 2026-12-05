@@ -1,9 +1,5 @@
 package com.esik.app.ui.screens
 
-import android.app.Activity
-import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,17 +26,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.esik.app.ui.components.EsikLogoMark
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 
 @Composable
 fun LoginScreen(onFinished: () -> Unit) {
     val context = LocalContext.current
-    val activity = context as? Activity
+    val credentialManager = remember(context) { CredentialManager.create(context) }
     val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(0) }
@@ -48,21 +47,11 @@ fun LoginScreen(onFinished: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val googleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) scope.launch {
-            busy = true
-            runCatching {
-                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).await()
-                (auth ?: throw IllegalStateException("Firebase yapılandırılmadı.")).signInWithCredential(GoogleAuthProvider.getCredential(account.idToken, null)).await()
-            }.onSuccess { onFinished() }.onFailure { error = authMessage(it) }
-            busy = false
-        } else error = "Google ile giriş tamamlanmadı."
-    }
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         EsikLogoMark(size = 76.dp)
         Text("EŞİK", style = MaterialTheme.typography.headlineLarge)
         Text("Gündemi tarafsız takip et.")
-        TabRow(selectedTabIndex = tab) {
+        PrimaryTabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text("Giriş") })
             Tab(tab == 1, { tab = 1 }, text = { Text("Kayıt") })
         }
@@ -83,12 +72,32 @@ fun LoginScreen(onFinished: () -> Unit) {
             Text(if (tab == 0) "E-posta ile giriş yap" else "Hesap oluştur")
         }
         OutlinedButton(onClick = {
-            val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-            if (id == 0 || activity == null) error = "Google girişi için Firebase google-services.json yapılandırması gerekli."
-            else {
-                val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                    .requestEmail().requestIdToken(context.getString(id)).build()
-                googleLauncher.launch(GoogleSignIn.getClient(context, options).signInIntent)
+            val clientIdResource = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+            if (clientIdResource == 0) {
+                error = "Google girişi için Firebase google-services.json yapılandırması gerekli."
+            } else {
+                scope.launch {
+                    busy = true
+                    error = null
+                    runCatching {
+                        val googleOption = GetGoogleIdOption.Builder()
+                            .setFilterByAuthorizedAccounts(false)
+                            .setServerClientId(context.getString(clientIdResource))
+                            .setAutoSelectEnabled(false)
+                            .build()
+                        val request = GetCredentialRequest.Builder()
+                            .addCredentialOption(googleOption)
+                            .build()
+                        val credential = credentialManager.getCredential(context, request).credential
+                        if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                            throw IllegalStateException("Google kimlik bilgisi alınamadı.")
+                        }
+                        val googleToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                        (auth ?: throw IllegalStateException("Firebase yapılandırılmadı."))
+                            .signInWithCredential(GoogleAuthProvider.getCredential(googleToken, null)).await()
+                    }.onSuccess { onFinished() }.onFailure { error = authMessage(it) }
+                    busy = false
+                }
             }
         }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Google ile Giriş") }
         TextButton(onClick = {
