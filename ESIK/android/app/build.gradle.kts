@@ -20,6 +20,10 @@ android {
     kotlinOptions { jvmTarget = "17" }
     lint { abortOnError = true; warningsAsErrors = false }
 }
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom); androidTestImplementation(composeBom)
