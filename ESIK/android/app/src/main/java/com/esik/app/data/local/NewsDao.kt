@@ -32,6 +32,9 @@ interface NewsDao {
     @Query("SELECT * FROM news_articles WHERE expiresAtEpochMillis > :nowMillis AND (title LIKE '%' || :query || '%' OR summary LIKE '%' || :query || '%' OR category LIKE '%' || :query || '%') ORDER BY publishedAtEpochMillis DESC")
     fun searchArticles(query: String, nowMillis: Long): Flow<List<NewsArticleEntity>>
 
+    @Query("SELECT * FROM news_comments WHERE newsId = :newsId AND expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis DESC")
+    fun observeComments(newsId: String, nowMillis: Long): Flow<List<CommentModel>>
+
     @Query("SELECT * FROM story_timeline WHERE storyClusterId = :clusterId AND expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis ASC")
     fun observeStoryTimeline(clusterId: String, nowMillis: Long): Flow<List<TimelineEventEntity>>
 

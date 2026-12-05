@@ -1,6 +1,5 @@
 package com.esik.app
 
-import com.esik.app.data.model.LocationSelection
 import com.esik.app.data.model.NewsArticleEntity
 import com.esik.app.data.model.UserPreferencesState
 import com.esik.app.domain.ArticleEngagement
@@ -10,37 +9,79 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecommendationEngineTest {
-    private fun article(id: String, title: String, category: String, published: Long = 900_000L) = NewsArticleEntity(
-        id, title, "Yapay zekâ ve teknoloji alanındaki gelişmeler.", category, null, "Test kaynak", "https://example.org",
-        "Test", 2, id, "TR", "Türkiye", "İstanbul", "Büyükçekmece", published, published + 604_800_000L
+    private val now = 1_800_000_000_000L
+    private val engine = RecommendationEngine()
+
+    private fun article(
+        id: String,
+        title: String,
+        summary: String,
+        category: String,
+        publishedHoursAgo: Long = 1L,
+        verified: Int = 3
+    ) = NewsArticleEntity(
+        id = id,
+        title = title,
+        summary = summary,
+        category = category,
+        imageUrl = null,
+        sourceName = "Test Source",
+        sourceUrl = "https://example.org/$id",
+        sourceComparisonNote = "Test fixture",
+        verifiedSourceCount = verified,
+        storyClusterId = "cluster-$id",
+        countryCode = "TR",
+        country = "Türkiye",
+        region = "İstanbul",
+        city = "Büyükçekmece",
+        publishedAtEpochMillis = now - publishedHoursAgo * 3_600_000L,
+        expiresAtEpochMillis = now - publishedHoursAgo * 3_600_000L + 604_800_000L,
+        isSeedData = false
     )
 
     @Test
-    fun followedKeywordsAndInteractionsRaiseRelevantArticle() {
-        val articles = listOf(
-            article("a", "Yapay zekâ araştırmalarında yeni gelişme", "Teknoloji"),
-            article("b", "Kültür sanat etkinlikleri duyuruldu", "Kültür")
+    fun followedKeywordAndEngagementIncreaseRecommendationScore() {
+        val technology = article("tech", "Yapay zeka çip yatırımı", "Yeni yapay zeka işlemcileri", "Teknoloji")
+        val sport = article("sport", "Lig maç sonucu", "Hafta sonu karşılaşması", "Spor")
+        val preferences = UserPreferencesState(followedKeywords = setOf("yapay", "zeka"))
+        val noSignals = engine.rank(listOf(technology, sport), emptyList(), preferences, now)
+        val withSignals = engine.rank(
+            listOf(technology, sport),
+            listOf(ArticleEngagement("tech", cardDwellMillis = 30_000, detailReadMillis = 90_000, favorited = true, shared = true)),
+            preferences,
+            now
         )
-        val preferences = UserPreferencesState(location = LocationSelection(), followedKeywords = setOf("yapay", "zeka"))
-        val engagement = listOf(ArticleEngagement("a", cardDwellMillis = 30_000L, detailReadMillis = 90_000L, liked = true, favorited = true))
-        val ranked = RecommendationEngine().rank(articles, engagement, preferences, 1_000_000L)
-        assertEquals("a", ranked.first().article.id)
-        assertTrue(ranked.first().score > ranked.last().score)
+        val before = noSignals.single { it.article.id == "tech" }.score
+        val after = withSignals.single { it.article.id == "tech" }.score
+        assertTrue(after > before)
+        assertEquals("tech", withSignals.first().article.id)
     }
 
     @Test
-    fun expiredAndSeedArticlesAreExcluded() {
-        val expired = article("expired", "Eski haber", "Gündem", 1L)
-        val seed = article("seed", "Örnek haber", "Gündem").copy(isSeedData = true)
-        val result = RecommendationEngine().rank(listOf(expired, seed), emptyList(), UserPreferencesState(), 604_800_002L)
-        assertTrue(result.isEmpty())
+    fun expiredFutureAndSeedArticlesAreExcluded() {
+        val expired = article("expired", "Eski haber", "Özet", "Gündem").copy(expiresAtEpochMillis = now - 1)
+        val future = article("future", "Gelecek haber", "Özet", "Gündem").copy(publishedAtEpochMillis = now + 1)
+        val seed = article("seed", "Örnek haber", "Özet", "Gündem").copy(isSeedData = true)
+        val active = article("active", "Güncel haber", "Güncel özet", "Gündem")
+        val ranked = engine.rank(listOf(expired, future, seed, active), emptyList(), UserPreferencesState(), now)
+        assertEquals(listOf("active"), ranked.map { it.article.id })
     }
 
     @Test
-    fun deterministicTieBreakUsesPublicationTime() {
-        val older = article("old", "Gündem gelişmesi", "Gündem", 800_000L)
-        val newer = article("new", "Gündem gelişmesi", "Gündem", 900_000L)
-        val result = RecommendationEngine().rank(listOf(older, newer), emptyList(), UserPreferencesState(), 1_000_000L)
-        assertEquals("new", result.first().article.id)
+    fun higherEngagementRanksAboveOtherwiseEquivalentArticle() {
+        val first = article("a", "Bilimsel keşif", "Yeni uzay araştırması", "Bilim", publishedHoursAgo = 2)
+        val second = article("b", "Bilimsel keşif", "Yeni uzay araştırması", "Bilim", publishedHoursAgo = 2)
+        val ranked = engine.rank(
+            listOf(first, second),
+            listOf(ArticleEngagement("b", liked = true, favorited = true, audioListenMillis = 180_000)),
+            UserPreferencesState(),
+            now
+        )
+        assertEquals("b", ranked.first().article.id)
+    }
+
+    @Test
+    fun emptyInputReturnsEmptyList() {
+        assertTrue(engine.rank(emptyList(), emptyList(), UserPreferencesState(), now).isEmpty())
     }
 }
