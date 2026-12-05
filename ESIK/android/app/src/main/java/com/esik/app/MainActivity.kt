@@ -38,6 +38,8 @@ import com.esik.app.ui.screens.RadioAndBulletinScreen
 import com.esik.app.ui.theme.EsikTheme
 import com.esik.app.ui.theme.EsikThemeMode
 import com.esik.app.ui.viewmodel.EsikViewModel
+import com.esik.app.worker.DailySummaryWorker
+import com.esik.app.worker.NewsRetentionWorker
 
 class MainActivity : ComponentActivity() {
     private var initialNewsId by mutableStateOf<String?>(null)
@@ -58,6 +60,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = true
         consumeEntryIntent(intent)
+        DailySummaryWorker.schedule(this)
+        NewsRetentionWorker.schedule(this)
         com.esik.app.ads.AdManager(this).requestConsent(this) { _, error ->
             if (error != null) android.util.Log.i("MainActivity", "UMP consent flow: $error")
             requestNotificationPermissionIfNeeded()
