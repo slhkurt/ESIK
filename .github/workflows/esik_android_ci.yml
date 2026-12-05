@@ -42,4 +42,12 @@ jobs:
           gradle-version: "8.13"
       - name: Run Android unit tests and Kotlin compilation
         working-directory: ESIK
-        run: gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
+        run: |
+          set +e
+          gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
+          gradle_status=$?
+          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+          if [ -f "$report" ]; then
+            cat "$report"
+          fi
+          exit "$gradle_status"
