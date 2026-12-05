@@ -20,7 +20,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
           'id', 'newsId', 'authorId', 'authorDisplayName', 'body',
-          'publishedAtEpochMillis', 'expiresAtEpochMillis'
+          'publishedAtEpochMillis', 'expiresAtEpochMillis', 'expiresAt'
         ])
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.newsId is string
@@ -30,7 +30,7 @@ service cloud.firestore {
         && request.resource.data.publishedAtEpochMillis is int
         && request.resource.data.expiresAtEpochMillis is int
         && request.resource.data.expiresAtEpochMillis > request.resource.data.publishedAtEpochMillis
-        && request.resource.data.expiresAtEpochMillis <= request.resource.data.publishedAtEpochMillis + 604800000;
+        && request.resource.data.expiresAtEpochMillis <= request.resource.data.publishedAtEpochMillis + 604800000\n        && request.resource.data.expiresAt is timestamp\n        && request.resource.data.expiresAt.toMillis() == request.resource.data.expiresAtEpochMillis;
       allow update: if false;
       allow delete: if owns('authorId');
     }
@@ -52,7 +52,29 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    match /user_preferences/{preferenceId} {
+
+    match /reported_comments/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'type', 'targetId', 'reason', 'reporterUid',
+          'createdAtEpochMillis', 'expiresAtEpochMillis', 'expiresAt'
+        ])
+        && request.resource.data.type == 'comment'
+        && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() > 0
+        && request.resource.data.targetId.size() <= 160
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 1000
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.createdAtEpochMillis is int
+        && request.resource.data.expiresAtEpochMillis is int
+        && request.resource.data.expiresAtEpochMillis > request.resource.data.createdAtEpochMillis
+        && request.resource.data.expiresAtEpochMillis <= request.resource.data.createdAtEpochMillis + 604800000
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt.toMillis() == request.resource.data.expiresAtEpochMillis;
+      allow read, update, delete: if false;
+    }
+\n    match /user_preferences/{preferenceId} {
       allow read, delete: if owns('uid');
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid;
