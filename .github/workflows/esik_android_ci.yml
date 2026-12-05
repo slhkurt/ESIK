@@ -42,4 +42,4 @@ jobs:
           gradle-version: "8.13"
       - name: Run Android unit tests and Kotlin compilation
         working-directory: ESIK
-        run: gradle assembleDebug testDebugUnitTest --warning-mode all
+        run: gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
