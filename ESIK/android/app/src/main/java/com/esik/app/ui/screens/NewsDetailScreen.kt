@@ -22,7 +22,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,7 +42,10 @@ import com.esik.app.data.model.NewsArticleEntity
 import com.esik.app.data.model.TimelineEventEntity
 import com.esik.app.ui.components.ShareBottomSheet
 import com.esik.app.ui.viewmodel.EsikViewModel
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -56,7 +58,8 @@ fun NewsDetailScreen(
     val appContext = LocalContext.current
     val state by viewModel.uiState.collectAsState()
     val dao = remember(context) { EsikDatabase.getInstance(context).newsDao() }
-    var article by remember(newsId) { mutableStateOf<NewsArticleEntity?>(null) }
+    val nowMillis = System.currentTimeMillis()
+    val article by dao.observeArticle(newsId, nowMillis).collectAsState(initial = null)
     var loading by remember(newsId) { mutableStateOf(true) }
     var commentText by remember(newsId) { mutableStateOf("") }
     var message by remember(newsId) { mutableStateOf<String?>(null) }
@@ -64,24 +67,51 @@ fun NewsDetailScreen(
     var isSpeaking by remember(newsId) { mutableStateOf(false) }
     var fontScale by remember(newsId) { mutableFloatStateOf(1f) }
     val listState = rememberLazyListState()
-    val nowMillis = System.currentTimeMillis()
     val comments by dao.observeComments(newsId, nowMillis).collectAsState(initial = emptyList())
     val clusterId = article?.storyClusterId.orEmpty()
     val timeline by remember(clusterId) { dao.observeStoryTimeline(clusterId, nowMillis) }.collectAsState(initial = emptyList())
 
     LaunchedEffect(newsId) {
-        article = withContext(Dispatchers.IO) { dao.getArticle(newsId, System.currentTimeMillis()) }
         loading = false
         withContext(Dispatchers.IO) { dao.updateReadMetrics(newsId, System.currentTimeMillis()) }
     }
-    DisposableEffect(newsId) {
-        onDispose { if (isSpeaking) viewModel.pauseBulletin() }
+    androidx.compose.runtime.DisposableEffect(newsId, dao) {
+        val registration = runCatching {
+            FirebaseFirestore.getInstance().collection("news_comments")
+                .whereEqualTo("newsId", newsId)
+                .whereGreaterThan("expiresAtEpochMillis", System.currentTimeMillis())
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        android.util.Log.w("NewsDetailScreen", "Live comment listener failed", error)
+                    } else {
+                        val incoming = snapshot?.documents.orEmpty().mapNotNull { document ->
+                            val data = document.data ?: return@mapNotNull null
+                            val published = (data["publishedAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
+                            val expires = (data["expiresAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
+                            if (expires <= System.currentTimeMillis() || System.currentTimeMillis() - published > 604_800_000L) return@mapNotNull null
+                            CommentModel(
+                                id = document.id,
+                                newsId = data["newsId"] as? String ?: newsId,
+                                authorId = data["authorId"] as? String ?: return@mapNotNull null,
+                                authorDisplayName = data["authorDisplayName"] as? String ?: "EŞİK okuyucusu",
+                                body = data["body"] as? String ?: return@mapNotNull null,
+                                publishedAtEpochMillis = published,
+                                expiresAtEpochMillis = expires
+                            )
+                        }
+                        if (incoming.isNotEmpty()) {
+                            CoroutineScope(Dispatchers.IO).launch { dao.upsertComments(incoming) }
+                        }
+                    }
+                }
+        }.getOrNull()
+        onDispose { registration?.remove() }
     }
     if (shareVisible && article != null) ShareBottomSheet(article = article!!, onDismiss = { shareVisible = false })
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("← Geri") }
+            TextButton(onClick = { if (isSpeaking) viewModel.pauseBulletin(); onBack() }) { Text("← Geri") }
             Spacer(Modifier.weight(1f))
             Text("EŞİK • HABER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
