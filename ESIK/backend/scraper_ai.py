@@ -161,11 +161,12 @@ def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any
     if not group:
         raise ValueError("A timeline requires at least one source item")
     story_id = cluster_id(group[0]["title"], min(int(item["publishedAtEpochMillis"]) for item in group))
-    event_expiry = max(expiry_epoch_millis(int(item["publishedAtEpochMillis"])) for item in group)
+    latest_published = max(int(item["publishedAtEpochMillis"]) for item in group)
+    event_expiry = expiry_epoch_millis(latest_published)
     event_document = {
         "storyClusterId": story_id,
         "title": clean_text(str(summary["title"])),
-        "publishedAtEpochMillis": min(int(item["publishedAtEpochMillis"]) for item in group),
+        "publishedAtEpochMillis": latest_published,
         "expiresAtEpochMillis": event_expiry,
         "expiresAt": datetime.fromtimestamp(event_expiry / 1000, tz=timezone.utc),
     }
