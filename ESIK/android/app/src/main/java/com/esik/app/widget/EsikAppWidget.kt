@@ -88,8 +88,8 @@ class EsikAppWidget : GlanceAppWidget() {
     }
 
     companion object {
-        val NEWS_ID_KEY = ActionParameters.Key<String>("com.esik.app.widget.NEWS_ID")
-        val BRIEFING_KEY = ActionParameters.Key<Boolean>("com.esik.app.widget.OPEN_BRIEFING")
+        val NEWS_ID_KEY = ActionParameters.Key<String>(MainActivity.EXTRA_NEWS_ID)
+        val BRIEFING_KEY = ActionParameters.Key<Boolean>(MainActivity.EXTRA_OPEN_AI_BRIEFING)
     }
 }
 
