@@ -86,7 +86,7 @@ def gemini_proxy(request):
         return _json_response({"error": str(error)}, 400)
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
     if not api_key:
         return _json_response({"error": "Sunucu Gemini anahtarı yapılandırılmamış."}, 503)
 

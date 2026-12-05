@@ -25,3 +25,19 @@ Her haber, olay zaman çizelgesi ve yorum 604800000 ms sonra sona erer. Firestor
 Firestore haber belgeleri `news_articles` koleksiyonuna yazılır. Android istemcisi aynı koleksiyondan `title`, `summary`, `category`, `sourceName`, `sourceUrl`, `sourceComparisonNote`, `verifiedSourceCount`, `storyClusterId`, `countryCode`, `country`, `region`, `city`, `publishedAtEpochMillis` ve `expiresAtEpochMillis` alanlarını okur. Yorumlar `news_comments`, kullanıcı bildirimleri `user_reports` koleksiyonundadır.
 
 Güvenlik kuralları istemci haber yazımını kapatır; haberler yalnızca güvenilir backend servis hesabı tarafından yazılır. Yorum ve bildirim oluşturma işlemleri oturum UID'siyle sınırlandırılır. Kuralları yayımlamadan gerçek kullanıcı verisiyle canlıya çıkmayın.
+
+
+## Gemini proxy deployment
+
+Backend proxy dosyası `ESIK/backend/gemini_proxy.py` içindeki `gemini_proxy` HTTP giriş noktasını kullanır. Google Cloud Functions (2. nesil) için repository kökünden aşağıdaki komutla dağıtılabilir; dağıtım projesi, bölge, servis hesabı ve Secret Manager secret'ı önceden hazırlanmalıdır:
+
+```bash
+gcloud functions deploy gemini-proxy \
+  --gen2 --runtime=python312 --region=europe-west1 \
+  --source=ESIK/backend --entry-point=gemini_proxy \
+  --trigger-http --allow-unauthenticated \
+  --set-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest \
+  --set-env-vars=GEMINI_MODEL=gemini-2.5-flash
+```
+
+HTTP endpoint herkese açık tetikleyici olarak dağıtılır; uygulama her istekte Firebase ID token gönderir ve proxy token'ı sunucu tarafında doğrular. Secret Manager anahtarını hiçbir zaman istemciye veya Git deposuna koymayın. Dağıtım sonrası HTTPS URL'sini Android Gradle özelliği `esikGeminiProxyUrl` olarak verin. Bu komut gerçek Google Cloud dağıtımı yapmaz; yalnızca tekrarlanabilir dağıtım yönergesidir.
