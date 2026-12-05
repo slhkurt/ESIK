@@ -54,13 +54,17 @@ service cloud.firestore {
 
     match /user_preferences/{preferenceId} {
       allow read, delete: if owns('uid');
-      allow create, update: if signedIn()
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if owns('uid')
         && request.resource.data.uid == request.auth.uid;
     }
 
     match /chat_messages/{messageId} {
       allow read, delete: if owns('userId');
-      allow create, update: if signedIn()
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if owns('userId')
         && request.resource.data.userId == request.auth.uid;
     }
 
