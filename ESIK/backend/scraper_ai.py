@@ -153,7 +153,7 @@ def firestore_client() -> Any:
 
 def remove_expired(db: Any, now_ms: int) -> int:
     removed = 0
-    for collection_name in ("news", "events", "comments", "timeline"):
+    for collection_name in ("news", "events"):
         for snapshot in db.collection(collection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
             snapshot.reference.delete()
             removed += 1
