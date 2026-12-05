@@ -157,7 +157,7 @@ def build_news_document(group: list[dict[str, Any]], summary: dict[str, Any], no
     }
 
 
-def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any]) -> tuple[str, dict[str, Any], list[dict[str, Any]]]:
     if not group:
         raise ValueError("A timeline requires at least one source item")
     story_id = cluster_id(group[0]["title"], min(int(item["publishedAtEpochMillis"]) for item in group))
