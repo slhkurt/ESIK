@@ -43,7 +43,7 @@ class EsikAppWidget : GlanceAppWidget() {
         val compactTitle = articles.firstOrNull()?.title ?: "Günün Özeti Hazır"
         provideContent {
             val size = LocalSize.current
-            val compact = size.height < 145.dp || size.width < 220.dp
+            val compact = size.width < 220.dp
             Column(
                 modifier = GlanceModifier.fillMaxSize().background(Color(0xFF101B19)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
