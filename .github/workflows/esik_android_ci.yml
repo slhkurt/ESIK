@@ -4,6 +4,8 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "ESIK/android/**"
+      - "ESIK/build.gradle.kts"
+      - "ESIK/settings.gradle.kts"
       - ".github/workflows/esik_android_ci.yml"
   pull_request:
     branches: [main]
