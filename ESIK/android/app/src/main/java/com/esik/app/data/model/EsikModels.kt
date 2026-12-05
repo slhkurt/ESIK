@@ -3,7 +3,6 @@ package com.esik.app.data.model
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
-import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
