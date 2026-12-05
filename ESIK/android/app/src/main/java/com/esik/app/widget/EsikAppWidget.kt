@@ -40,7 +40,6 @@ class EsikAppWidget : GlanceAppWidget() {
             .filter { it.expiresAtEpochMillis > now && now - it.publishedAtEpochMillis <= 604_800_000L }
             .sortedByDescending { it.publishedAtEpochMillis }
             .take(3)
-        val compactTitle = articles.firstOrNull()?.title ?: "Günün Özeti Hazır"
         provideContent {
             val size = LocalSize.current
             val compact = size.width < 220.dp
