@@ -14,9 +14,9 @@ RETENTION_MS = 604_800_000
 AI_SYSTEM_INSTRUCTION = "Yalnızca sağlanan güncel haber başlıkları ve özetlerinden tarafsız bilgi aktar; tıbbi, sağlık, hukuki veya yatırım/finansal tavsiye verme; veritabanında olmayan hiçbir bilgiyi uydurma."
 CATEGORIES = ("Gündem", "Dünya", "Ekonomi", "Teknoloji", "Bilim", "Spor", "Kültür", "Diğer")
 DEFAULT_FEEDS = [
-    {"url": "https://feeds.bbci.co.uk/news/world/rss.xml", "country": "Küresel", "city": ""},
-    {"url": "https://www.theguardian.com/world/rss", "country": "Küresel", "city": ""},
-    {"url": "https://www.trthaber.com/sondakika.rss", "country": "Türkiye", "city": ""},
+    {"url": "https://feeds.bbci.co.uk/news/world/rss.xml", "scope": "GLOBAL", "countryCode": "", "country": "Küresel", "region": "", "city": ""},
+    {"url": "https://www.theguardian.com/world/rss", "scope": "GLOBAL", "countryCode": "", "country": "Küresel", "region": "", "city": ""},
+    {"url": "https://www.trthaber.com/sondakika.rss", "scope": "COUNTRY", "countryCode": "TR", "country": "Türkiye", "region": "", "city": ""},
 ]
 
 def expiry_epoch_millis(published_at_epoch_millis: int) -> int:
@@ -45,8 +45,14 @@ def feeds_from_environment() -> list[dict[str, str]]:
         parsed = urlparse(str(item["url"]))
         if parsed.scheme not in ("http", "https"):
             raise ValueError("RSS URL must use HTTP or HTTPS")
-        feeds.append({"url": str(item["url"]), "country": str(item.get("country", "Küresel")),
-                      "city": str(item.get("city", ""))})
+        country = str(item.get("country", "Küresel"))
+        city = str(item.get("city", ""))
+        feeds.append({"url": str(item["url"]),
+                      "scope": str(item.get("scope", "GLOBAL" if country == "Küresel" and not city else "CITY" if city else "COUNTRY")),
+                      "countryCode": str(item.get("countryCode", "")),
+                      "country": country,
+                      "region": str(item.get("region", "")),
+                      "city": city})
     return feeds
 
 def published_ms(entry: Any, now_ms: int) -> int:
@@ -81,7 +87,9 @@ def collect_entries(feeds: list[dict[str, str]], now_ms: int) -> list[dict[str, 
                 fallback = clean_text(entry.get("summary", entry.get("description", "")))
                 rows.append({"title": title, "text": article_text(url, fallback), "sourceName": source,
                              "sourceUrl": url, "publishedAtEpochMillis": pub,
-                             "location": {"country": feed["country"], "city": feed["city"]}})
+                             "location": {"scope": feed["scope"], "countryCode": feed["countryCode"],
+                                          "country": feed["country"], "region": feed["region"],
+                                          "city": feed["city"]}})
         except Exception:
             LOG.exception("Feed failed: %s", feed["url"])
     return rows
