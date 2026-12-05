@@ -329,7 +329,11 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferencesStore.setCommentRulesAccepted(accepted) }
     }
 
-    fun submitComment(articleId: String, body: String): Result<Unit> {
+    fun submitComment(
+        articleId: String,
+        body: String,
+        onComplete: (Result<Unit>) -> Unit = {}
+    ): Result<Unit> {
         val text = body.trim()
         if (!currentPreferences.commentRulesAccepted) return Result.failure(IllegalStateException("Yorum yazmadan önce Topluluk Kuralları'nı onaylamalısın."))
         if (text.length !in 3..1000) return Result.failure(IllegalArgumentException("Yorum 3–1000 karakter arasında olmalıdır."))
@@ -340,16 +344,40 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
             return Result.failure(IllegalArgumentException("Yorum spam olarak değerlendirildi."))
         }
         val user = auth?.currentUser ?: return Result.failure(IllegalStateException("Yorum yapmak için giriş yapmalısın."))
+        val database = firestore ?: return Result.failure(IllegalStateException("Firebase yapılandırılmadı."))
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            val comment = CommentModel(UUID.randomUUID().toString(), articleId, user.uid, user.displayName ?: "EŞİK okuyucusu", text, now, now + 604_800_000L)
-            runCatching {
-                dao.upsertComments(listOf(comment))
-                (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection("news_comments").document(comment.id).set(
-                    mapOf("id" to comment.id, "newsId" to articleId, "authorId" to user.uid, "authorDisplayName" to comment.authorDisplayName, "body" to text, "publishedAtEpochMillis" to now, "expiresAtEpochMillis" to comment.expiresAtEpochMillis, "expiresAt" to Timestamp(java.util.Date(comment.expiresAtEpochMillis)))
+            val comment = CommentModel(
+                UUID.randomUUID().toString(),
+                articleId,
+                user.uid,
+                user.displayName ?: "EŞİK okuyucusu",
+                text,
+                now,
+                now + 604_800_000L
+            )
+            val result = runCatching {
+                database.collection("news_comments").document(comment.id).set(
+                    mapOf(
+                        "id" to comment.id,
+                        "newsId" to articleId,
+                        "authorId" to user.uid,
+                        "authorDisplayName" to comment.authorDisplayName,
+                        "body" to text,
+                        "publishedAtEpochMillis" to now,
+                        "expiresAtEpochMillis" to comment.expiresAtEpochMillis,
+                        "expiresAt" to Timestamp(java.util.Date(comment.expiresAtEpochMillis))
+                    )
                 ).await()
+                dao.upsertComments(listOf(comment))
                 recordComment(articleId)
-            }.onFailure { mutableUi.value = mutableUi.value.copy(snackbarMessage = "Yorum gönderilemedi: ${it.message}") }
+            }
+            result.onSuccess {
+                mutableUi.value = mutableUi.value.copy(snackbarMessage = "Yorumun yayımlandı.")
+            }.onFailure {
+                mutableUi.value = mutableUi.value.copy(snackbarMessage = "Yorum gönderilemedi: ${it.message}")
+            }
+            onComplete(result)
         }
         return Result.success(Unit)
     }
