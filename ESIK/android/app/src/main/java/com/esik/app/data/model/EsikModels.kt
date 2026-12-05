@@ -3,9 +3,13 @@ package com.esik.app.data.model
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "news_articles")
+@Entity(
+    tableName = "news_articles",
+    indices = [Index("expiresAtEpochMillis"), Index("publishedAtEpochMillis"), Index("isBookmarked"), Index("storyClusterId")]
+)
 data class NewsArticleEntity(
     @PrimaryKey val id: String,
     val title: String,
