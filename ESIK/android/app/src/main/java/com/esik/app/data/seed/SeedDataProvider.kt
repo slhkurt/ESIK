@@ -1,10 +1,8 @@
 package com.esik.app.data.seed
 
-import com.esik.app.data.model.LocationScope
 import com.esik.app.data.model.NewsArticleEntity
 import com.esik.app.data.model.RadioStationModel
 import com.esik.app.data.model.TimelineEventEntity
-import kotlin.math.max
 
 object SeedDataProvider {
     const val RETENTION_MILLIS = 604_800_000L
