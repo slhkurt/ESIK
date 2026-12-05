@@ -73,6 +73,7 @@ def test_timeline_documents_follow_seven_day_retention():
  story_id, event_document, timeline = build_timeline_documents(group, {"title":"Birleştirilmiş olay"})
  assert story_id
  assert event_document["storyClusterId"] == story_id
+ assert event_document["expiresAtEpochMillis"] == event_document["publishedAtEpochMillis"] + RETENTION_MS
  assert len(timeline) == 2
  for item in timeline:
   assert item["storyClusterId"] == story_id
