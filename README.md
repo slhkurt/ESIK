@@ -16,7 +16,7 @@ Her haber, olay zaman çizelgesi ve yorum 604800000 ms sonra sona erer. Firestor
 
 1. Firebase Console'da Authentication > Sign-in method bölümünden Anonymous girişini etkinleştirin.
 2. Firestore Database oluşturun.
-3. Repository kökünde Firebase CLI ile `firebase deploy --only firestore:rules` komutunu çalıştırın. Bu işlem `firestore.rules` dosyasını yayımlar.
+3. Repository kökünde Firebase CLI ile `firebase deploy --only firestore` komutunu çalıştırın. Bu işlem `firestore.rules` ve `firestore.indexes.json` dosyalarını yayımlar.
 4. GitHub Actions Secrets bölümüne `GEMINI_API_KEY` ve `FIREBASE_SERVICE_ACCOUNT_JSON` ekleyin. İkinci değer, Firestore yazma yetkisi olan servis hesabının JSON içeriğidir; repoya veya Android uygulamasına koymayın.
 5. Actions Variables bölümünde isteğe bağlı `ESIK_RSS_FEEDS_JSON` değişkenini JSON feed listesi olarak tanımlayın. Tanımlanmazsa backend içindeki varsayılan RSS listesi kullanılır.
 6. Android için Firebase Android uygulaması `com.esik.app` kimliğiyle kaydedilmeli ve `ESIK/android/app/google-services.json` dosyası yerel build ortamına eklenmelidir. Bu dosyayı Git'e göndermeyin.
