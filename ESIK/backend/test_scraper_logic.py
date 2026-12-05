@@ -4,8 +4,8 @@ from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,cl
 
 def doc():
  pub=1_800_000_000_000; exp=pub+RETENTION_MS
- return {"newsId":"abc","title":"Örnek","summaryBullets":["A","B","C"],"category":"Dünya",
- "location":{"country":"Küresel","city":""},"verifiedSourceCount":2,"sourceComparisonNote":"İki kaynak",
+ return {"newsId":"abc","title":"Örnek","summary":"• A\n• B\n• C","summaryBullets":["A","B","C"],"category":"Dünya",
+ "countryCode":"TR","country":"Türkiye","region":"İstanbul","city":"İstanbul","verifiedSourceCount":2,"sourceComparisonNote":"İki kaynak",
  "storyClusterId":"cluster","sourceName":"Kaynak","sourceUrl":"https://example.org/a",
  "publishedAtEpochMillis":pub,"expiresAtEpochMillis":exp,
  "expiresAt":datetime.fromtimestamp(exp/1000,tz=timezone.utc)}
@@ -40,3 +40,26 @@ def test_ai_instruction_has_no_advice_and_no_fabrication():
 
 def test_story_cluster_is_stable():
  assert cluster_id("Başlık",1_800_000_000_000)==cluster_id("Başlık",1_800_000_000_000)
+
+
+def test_build_news_document_matches_android_firestore_contract():
+ group = [
+  {"title":"Eski başlık","sourceName":"Kaynak A","sourceUrl":"https://example.org/a","publishedAtEpochMillis":1_800_000_000_000,
+   "location":{"scope":"COUNTRY","countryCode":"TR","country":"Türkiye","region":"İstanbul","city":""}},
+  {"title":"Yeni başlık","sourceName":"Kaynak B","sourceUrl":"https://example.org/b","publishedAtEpochMillis":1_800_000_100_000,
+   "location":{"scope":"COUNTRY","countryCode":"TR","country":"Türkiye","region":"İstanbul","city":""}},
+ ]
+ summary = {"title":"Birleştirilmiş haber","summaryBullets":["Birinci bilgi","İkinci bilgi","Üçüncü bilgi"],
+            "category":"Gündem","sourceComparisonNote":"İki kaynak aynı olayı doğruluyor."}
+ document = build_news_document(group, summary, 1_800_000_200_000)
+ validate_document(document, 1_800_000_200_000)
+ assert document["summary"] == "• Birinci bilgi\n• İkinci bilgi\n• Üçüncü bilgi"
+ assert document["countryCode"] == "TR"
+ assert document["country"] == "Türkiye"
+ assert document["region"] == "İstanbul"
+ assert document["city"] == ""
+ assert document["sourceName"] == "Kaynak B"
+ assert document["sourceUrl"] == "https://example.org/b"
+ assert document["verifiedSourceCount"] == 2
+ assert document["publishedAtEpochMillis"] == 1_800_000_000_000
+ assert document["expiresAtEpochMillis"] == 1_800_000_000_000 + RETENTION_MS

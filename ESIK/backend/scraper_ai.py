@@ -126,15 +126,48 @@ def ai_summary(group: list[dict[str, Any]], api_key: str | None) -> dict[str, An
     return {"title": title, "summaryBullets": [clean_text(str(x)) for x in bullets],
             "category": category, "sourceComparisonNote": clean_text(str(result.get("sourceComparisonNote", "")))[:1000]}
 
+def build_news_document(group: list[dict[str, Any]], summary: dict[str, Any], now_ms: int) -> dict[str, Any]:
+    if not group:
+        raise ValueError("A story cluster cannot be empty")
+    primary = max(group, key=lambda item: int(item["publishedAtEpochMillis"]))
+    published = min(int(item["publishedAtEpochMillis"]) for item in group)
+    expires = expiry_epoch_millis(published)
+    location = primary["location"]
+    story_id = cluster_id(primary["title"], published)
+    news_id = hashlib.sha256(story_id.encode()).hexdigest()[:32]
+    bullets = [clean_text(str(item)) for item in summary["summaryBullets"]]
+    return {
+        "newsId": news_id,
+        "title": clean_text(str(summary["title"])),
+        "summary": "\n".join(f"• {item}" for item in bullets),
+        "summaryBullets": bullets,
+        "category": summary["category"],
+        "sourceComparisonNote": clean_text(str(summary.get("sourceComparisonNote", "")))[:1000],
+        "verifiedSourceCount": len({item["sourceName"] for item in group}),
+        "storyClusterId": story_id,
+        "sourceName": primary["sourceName"],
+        "sourceUrl": primary["sourceUrl"],
+        "countryCode": location.get("countryCode", ""),
+        "country": location.get("country", "Küresel"),
+        "region": location.get("region", ""),
+        "city": location.get("city", ""),
+        "publishedAtEpochMillis": published,
+        "expiresAtEpochMillis": expires,
+        "expiresAt": datetime.fromtimestamp(expires / 1000, tz=timezone.utc),
+    }
+
+
 def validate_document(doc: dict[str, Any], now_ms: int | None = None) -> None:
-    required = {"newsId", "title", "summaryBullets", "category", "location", "verifiedSourceCount",
-                "sourceComparisonNote", "storyClusterId", "sourceName", "sourceUrl",
-                "publishedAtEpochMillis", "expiresAtEpochMillis", "expiresAt"}
+    required = {"newsId", "title", "summary", "summaryBullets", "category", "verifiedSourceCount",
+                "sourceComparisonNote", "storyClusterId", "sourceName", "sourceUrl", "countryCode",
+                "country", "region", "city", "publishedAtEpochMillis", "expiresAtEpochMillis", "expiresAt"}
     missing = required - doc.keys()
     if missing:
         raise ValueError(f"Missing fields: {sorted(missing)}")
     if not isinstance(doc["summaryBullets"], list) or len(doc["summaryBullets"]) != 3:
         raise ValueError("Exactly three summary bullets required")
+    if not isinstance(doc["summary"], str) or not doc["summary"].strip():
+        raise ValueError("A non-empty summary is required")
     if int(doc["expiresAtEpochMillis"]) != expiry_epoch_millis(int(doc["publishedAtEpochMillis"])):
         raise ValueError("Invalid seven-day expiry")
     if now_ms is not None and int(doc["expiresAtEpochMillis"]) <= now_ms:
@@ -153,7 +186,7 @@ def firestore_client() -> Any:
 
 def remove_expired(db: Any, now_ms: int) -> int:
     removed = 0
-    for collection_name in ("news", "events"):
+    for collection_name in ("news_articles", "events", "news_comments"):
         for snapshot in db.collection(collection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
             snapshot.reference.delete()
             removed += 1
@@ -175,21 +208,11 @@ def run() -> dict[str, int]:
     for group in groups:
         try:
             summary = ai_summary(group, api_key)
-            primary = group[0]
-            published = min(int(item["publishedAtEpochMillis"]) for item in group)
-            expires = expiry_epoch_millis(published)
-            if expires <= now_ms:
+            document = build_news_document(group, summary, now_ms)
+            if document["expiresAtEpochMillis"] <= now_ms:
                 continue
-            story_id = cluster_id(primary["title"], published)
-            news_id = hashlib.sha256(story_id.encode()).hexdigest()[:32]
-            document = {"newsId": news_id, **summary, "location": primary["location"],
-                        "verifiedSourceCount": len({item["sourceName"] for item in group}),
-                        "storyClusterId": story_id, "sourceName": primary["sourceName"],
-                        "sourceUrl": primary["sourceUrl"], "publishedAtEpochMillis": published,
-                        "expiresAtEpochMillis": expires,
-                        "expiresAt": datetime.fromtimestamp(expires / 1000, tz=timezone.utc)}
             validate_document(document, now_ms)
-            db.collection("news").document(news_id).set(document, merge=True)
+            db.collection("news_articles").document(document["newsId"]).set(document, merge=True)
             written += 1
         except Exception:
             failed += 1
