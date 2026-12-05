@@ -1,6 +1,6 @@
 from datetime import datetime,timezone
 import pytest
-from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,cluster_id,validate_document
+from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,cluster_id,build_news_document,validate_document
 
 def doc():
  pub=1_800_000_000_000; exp=pub+RETENTION_MS
