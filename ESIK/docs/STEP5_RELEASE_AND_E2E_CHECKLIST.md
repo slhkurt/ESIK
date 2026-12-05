@@ -38,7 +38,7 @@ Bu belge ADIM 5'in uygulama ve yayın hazırlığı kontrol listesidir. Komutlar
 ### Firestore veri güvenliği
 - `news_articles` yalnızca oturum açmış kullanıcılar tarafından okunmalı; istemci yazımı kapalı olmalıdır. Haber yazımını yalnızca güvenilir backend servis hesabı yapmalıdır.
 - `news_comments` oluşturma işleminde `authorId == request.auth.uid`, gövde uzunluğu 3–1000 ve bitiş zamanı en fazla 7 gün olmalıdır. Güncelleme kapalı; silme yalnızca yorum sahibine açık olmalıdır.
-- `reported_comments` oluşturma işleminde raporlayan UID oturum UID'si ile eşleşmeli, hedef yorum kimliği ve gerekçe sınırlandırılmalı, raporun bitiş zamanı 7 günle sınırlandırılmalıdır. Raporları normal kullanıcılar listeleyememeli veya değiştirememelidir; yalnızca yetkili moderasyon backend'i okuyabilmelidir.
+- `reported_comments` oluşturma işleminde raporlayan UID oturum UID'si ile eşleşmeli, hedef yorum kimliği ve gerekçe sınırlandırılmalı, raporun bitiş zamanı 7 günle sınırlandırılmalıdır. Kullanıcı yalnızca kendi raporlarını okuyup silebilir; başka kullanıcıların raporlarına erişemez, raporları güncelleyemez. Yetkili moderasyon backend'i ayrıca yönetim erişimiyle inceleme yapmalıdır.
 - Kullanıcı tercihleri ve sohbet kayıtları kullanıcı UID'si ile sınırlandırılmalıdır. Varsayılan kural tüm diğer yolları reddetmelidir.
 - Firebase Emulator Suite ile kuralları anonim, başka kullanıcı, sahip kullanıcı ve yetkisiz kullanıcı senaryolarında test etmeden üretim verisi açmayın.
 
@@ -131,7 +131,7 @@ cd ESIK/android
 Başarı kriterleri:
 1. Python test komutu sıfır başarısız test ile tamamlanır.
 2. Android unit testleri sıfır başarısız test ile tamamlanır.
-3. `lintDebug` hata vermez. Uyarılar raporlanır; sıfır uyarı hedefi için her uyarı kaynağında düzeltilir. `--warning-mode all` Gradle uyarılarını gösterir; tek başına uygulama Lint raporunun sıfır uyarı olduğunu kanıtlamaz.
+3. `lintDebug` hata vermez. Android Lint raporunda sıfır uyarı hedeflenir. `--warning-mode all` Gradle uyarılarını gösterir; GitHub Actions runner'ın Node.js sürüm uyarıları uygulama Lint uyarısı değildir.
 4. `assembleDebug` başarılıdır ve APK `ESIK/android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur.
 5. Gerçek cihazda Firebase giriş, haber yenileme, kaynak linki, yorum gönderme/bildirme/engelleme, TTS, widget tıklamaları, deep link, bildirim izni ve UMP rıza akışı test edilir.
 6. Firestore TTL politikası, RSS → Gemini → Firestore yazımı ve FCM teslimatı konsol/Emulator/gerçek cihaz üzerinden ayrıca doğrulanır. CI derlemesi bu dış servisleri kendiliğinden doğrulamaz.
