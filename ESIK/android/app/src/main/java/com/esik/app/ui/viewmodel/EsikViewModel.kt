@@ -482,6 +482,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 val uid = user.uid
                 val ownedQueries = listOf(
                     "news_comments" to "authorId",
+                    "reported_comments" to "reporterUid",
                     "user_reports" to "reporterUid",
                     "user_preferences" to "uid",
                     "chat_messages" to "userId"
