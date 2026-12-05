@@ -25,7 +25,7 @@ class EsikRoomConverters {
             value.city
         )
         return fields.joinToString(".") { field ->
-            Base64.getUrlEncoder().withoutPadding()
+            if (field.isEmpty()) "~" else Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(field.toByteArray(Charsets.UTF_8))
         }
     }
@@ -34,7 +34,7 @@ class EsikRoomConverters {
     fun stringToLocation(value: String?): LocationSelection? {
         if (value == null) return null
         val fields = value.split(".").map { encoded ->
-            String(Base64.getUrlDecoder().decode(encoded), Charsets.UTF_8)
+            if (encoded == "~") "" else String(Base64.getUrlDecoder().decode(encoded), Charsets.UTF_8)
         }
         require(fields.size == 5) { "Invalid serialized ESIK location" }
         return EsikModelConverters.locationFromFields(
