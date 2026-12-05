@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import com.esik.app.data.model.CommentModel
 import com.esik.app.data.model.NewsArticleEntity
 import com.esik.app.data.model.TimelineEventEntity
 
+@TypeConverters(EsikRoomConverters::class)
 @Database(
     entities = [
         NewsArticleEntity::class,
