@@ -8,7 +8,8 @@ import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.ActionCallback
@@ -51,7 +52,7 @@ class EsikAppWidget : GlanceAppWidget() {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("EŞİK", style = TextStyle(color = ColorProvider(Color(0xFFF4F1E8))))
                     Spacer(GlanceModifier.defaultWeight())
-                    Text("↻", modifier = GlanceModifier.clickable(actionStartActivity<MainActivity>()), style = TextStyle(color = ColorProvider(Color(0xFFB8D6A5))))
+                    Text("↻", modifier = GlanceModifier.clickable(actionRunCallback<RefreshEsikWidgetAction>()), style = TextStyle(color = ColorProvider(Color(0xFFB8D6A5))))
                 }
                 Text(
                     if (compact) compactTitle else "⌖ " + preferences.location.displayName(),
