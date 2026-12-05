@@ -59,37 +59,28 @@ class EsikAppWidget : GlanceAppWidget() {
                     )
                 }
                 Text(
-                    if (compact) compactTitle else "⌖ " + preferences.location.displayName(),
+                    "⌖ " + preferences.location.displayName(),
                     modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
+                    maxLines = 1,
                     style = TextStyle(color = ColorProvider(Color(0xFFB8D6A5)))
                 )
-                if (compact) {
+                articles.forEach { article ->
                     Text(
-                        "Günün Özeti Hazır",
+                        "• " + article.title,
                         modifier = GlanceModifier.fillMaxWidth().clickable(
-                            actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_AI_BRIEFING, true))
-                        ),
-                        style = TextStyle(color = ColorProvider(Color(0xFFFFFFFF)))
-                    )
-                } else {
-                    articles.forEach { article ->
-                        Text(
-                            "• " + article.title,
-                            modifier = GlanceModifier.fillMaxWidth().clickable(
-                                actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_NEWS_ID, article.id))
-                            ).padding(vertical = 3.dp),
-                            maxLines = 1,
-                            style = TextStyle(color = ColorProvider(Color(0xFFF4F1E8)))
-                        )
-                    }
-                    Text(
-                        "Bugün Ne Oldu?  →",
-                        modifier = GlanceModifier.fillMaxWidth().clickable(
-                            actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_AI_BRIEFING, true))
-                        ).padding(top = 4.dp),
-                        style = TextStyle(color = ColorProvider(Color(0xFFB8D6A5)))
+                            actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_NEWS_ID, article.id))
+                        ).padding(vertical = if (compact) 1.dp else 3.dp),
+                        maxLines = 1,
+                        style = TextStyle(color = ColorProvider(Color(0xFFF4F1E8)))
                     )
                 }
+                Text(
+                    if (compact && articles.isEmpty()) "Günün Özeti Hazır" else "Bugün Ne Oldu?  →",
+                    modifier = GlanceModifier.fillMaxWidth().clickable(
+                        actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_AI_BRIEFING, true))
+                    ).padding(top = if (compact) 1.dp else 4.dp),
+                    style = TextStyle(color = ColorProvider(Color(0xFFB8D6A5)))
+                )
             }
         }
     }
