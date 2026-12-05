@@ -230,9 +230,15 @@ fun NewsDetailScreen(
                         )
                         Button(
                             onClick = {
-                                val result = viewModel.submitComment(newsId, commentText)
-                                message = result.exceptionOrNull()?.message ?: "Yorum gönderim isteği alındı."
-                                if (result.isSuccess) commentText = ""
+                                val submittedText = commentText
+                                val result = viewModel.submitComment(newsId, submittedText) { completion ->
+                                    message = completion.fold(
+                                        onSuccess = { "Yorumun başarıyla yayımlandı." },
+                                        onFailure = { "Yorum gönderilemedi: ${it.message}" }
+                                    )
+                                    if (completion.isSuccess) commentText = ""
+                                }
+                                message = result.exceptionOrNull()?.message ?: "Yorum gönderiliyor…"
                             },
                             enabled = state.preferences.commentRulesAccepted && commentText.trim().length in 3..1000
                         ) { Text("Yorumu gönder") }
