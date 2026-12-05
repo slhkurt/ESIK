@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface NewsDao {
+    @Query("SELECT COUNT(*) FROM news_articles")
+    suspend fun countArticles(): Int
+
     @Query("SELECT * FROM news_articles WHERE expiresAtEpochMillis > :nowMillis ORDER BY publishedAtEpochMillis DESC")
     fun observeLatest(nowMillis: Long): Flow<List<NewsArticleEntity>>
 
