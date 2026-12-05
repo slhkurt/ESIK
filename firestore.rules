@@ -38,7 +38,7 @@ service cloud.firestore {
     match /user_reports/{reportId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
-          'type', 'targetId', 'reason', 'reporterUid', 'createdAtEpochMillis'
+          'type', 'targetId', 'reason', 'reporterUid', 'createdAtEpochMillis', 'expiresAtEpochMillis', 'expiresAt'
         ])
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.type is string
@@ -47,7 +47,7 @@ service cloud.firestore {
         && request.resource.data.targetId.size() <= 160
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 1000
-        && request.resource.data.createdAtEpochMillis is int;
+        && request.resource.data.createdAtEpochMillis is int\n        && request.resource.data.expiresAtEpochMillis is int\n        && request.resource.data.expiresAtEpochMillis > request.resource.data.createdAtEpochMillis\n        && request.resource.data.expiresAtEpochMillis <= request.resource.data.createdAtEpochMillis + 604800000\n        && request.resource.data.expiresAt is timestamp\n        && request.resource.data.expiresAt.toMillis() == request.resource.data.expiresAtEpochMillis;
       allow read, delete: if owns('reporterUid');
       allow update: if false;
     }
