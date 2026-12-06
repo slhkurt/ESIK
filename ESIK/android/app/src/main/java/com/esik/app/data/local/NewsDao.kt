@@ -45,6 +45,18 @@ interface NewsDao {
     @Upsert suspend fun upsertTimelineEvents(events: List<TimelineEventEntity>)
     @Upsert suspend fun upsertComments(comments: List<CommentModel>)
 
+    @Query("DELETE FROM news_comments WHERE newsId = :newsId")
+    suspend fun deleteCommentsForNews(newsId: String)
+
+    @Transaction
+    suspend fun replaceCommentsForNews(newsId: String, comments: List<CommentModel>) {
+        deleteCommentsForNews(newsId)
+        if (comments.isNotEmpty()) upsertComments(comments)
+    }
+
+    @Query("DELETE FROM news_comments WHERE id = :commentId")
+    suspend fun deleteComment(commentId: String)
+
     @Query("UPDATE news_articles SET isBookmarked = :bookmarked WHERE id = :articleId")
     suspend fun setBookmarked(articleId: String, bookmarked: Boolean)
 
