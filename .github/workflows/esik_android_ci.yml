@@ -45,6 +45,24 @@ jobs:
         with:
           gradle-version: "8.13"
           cache-provider: basic
+      - name: Configure optional Play upload signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ESIK_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ESIK_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ESIK_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ESIK_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Upload signing secrets are not configured; bundleRelease will produce an unsigned AAB."
+            exit 0
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/esik-upload-key.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          echo "ESIK_UPLOAD_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ESIK_UPLOAD_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ESIK_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ESIK_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Run Android unit tests and Kotlin compilation
         working-directory: ESIK
         run: |
@@ -63,7 +81,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v6
         with:
-          name: esik-1.0.0-unsigned-aab
+          name: esik-1.0.0-release-aab
           path: ESIK/build/outputs/play-release/esik-1.0.0-unsigned.aab
           if-no-files-found: error
           retention-days: 14
