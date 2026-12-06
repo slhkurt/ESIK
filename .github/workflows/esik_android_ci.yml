@@ -39,7 +39,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
@@ -49,7 +49,9 @@ jobs:
         working-directory: ESIK
         run: |
           set +e
-          gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
+          gradle clean testDebugUnitTest lintDebug assembleDebug bundleRelease --warning-mode all
+          mkdir -p build/outputs/play-release
+          cp app/build/outputs/bundle/release/app-release.aab build/outputs/play-release/esik-1.0.0-unsigned.aab
           gradle_status=$?
           report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
           if [ -f "$report" ]; then
