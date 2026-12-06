@@ -10,7 +10,7 @@
 - Destek e-postası: salih.kurt.1511@gmail.com
 - Gizlilik politikası: https://github.com/slhkurt/ESIK/blob/main/PRIVACY.md
 - Kullanım koşulları: https://github.com/slhkurt/ESIK/blob/main/TERMS.md
-- Veri silme bilgisi: Gizlilik politikası, Bölüm 7
+- Veri silme URL'si: https://github.com/slhkurt/ESIK/blob/main/DELETE_ACCOUNT.md\n- Kullanım koşulları: https://github.com/slhkurt/ESIK/blob/main/TERMS.md
 
 ## Kısa açıklama
 
