@@ -52,7 +52,7 @@ EŞİK, kişisel verileri satmaz. Uygulama, reklam geliri amacıyla hassas profi
 
 Haber, zaman çizelgesi ve yorum içeriği uygulama içinde en fazla yedi gün tutulacak şekilde tasarlanmıştır. Hesapla ilişkili yorumlar, bildirimler ve tercihler, kullanıcı hesabı silinene veya ilgili kayıtlar silinene kadar hizmetin gerektirdiği ölçüde saklanabilir. Güvenlik kuralları kullanıcı verilerine erişimi oturum kimliğiyle sınırlandırır. Hiçbir internet aktarımı veya depolama yöntemi mutlak güvenlik garantisi vermez.
 
-## 7. Hesap ve veri silme
+## 7. Hesap ve veri silme\n\nHesap silme talebi için herkese açık yönerge: https://github.com/slhkurt/ESIK/blob/main/DELETE_ACCOUNT.md.
 
 Hesap oluşturduysanız uygulama içindeki **Ayarlar → Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil** seçeneğini kullanabilirsiniz. Bu işlem, hesabınıza bağlı yorum, bildirim, tercih ve sohbet kayıtlarını silmeyi; Firebase hesabını ve bu cihazdaki yerel uygulama verilerini kaldırmayı amaçlar.
 
