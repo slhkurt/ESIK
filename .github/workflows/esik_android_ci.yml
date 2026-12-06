@@ -63,8 +63,26 @@ jobs:
           echo "ESIK_UPLOAD_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ESIK_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "ESIK_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Configure optional Firebase and Gemini production values
+        shell: bash
+        env:
+          GOOGLE_SERVICES_BASE64: \${{ secrets.ESIK_GOOGLE_SERVICES_JSON_BASE64 }}
+          GEMINI_PROXY_URL: \${{ secrets.ESIK_GEMINI_PROXY_URL }}
+        run: |
+          set -euo pipefail
+          if [ -n "$GOOGLE_SERVICES_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_BASE64" | base64 --decode > ESIK/android/app/google-services.json
+            echo "Firebase Android configuration injected from repository secret."
+          else
+            echo "Firebase Android configuration is not configured; Firebase-backed production services will not be active."
+          fi
+          if [ -n "$GEMINI_PROXY_URL" ]; then
+            printf '\nesikGeminiProxyUrl=%s\n' "$GEMINI_PROXY_URL" >> ESIK/gradle.properties
+          fi
       - name: Run Android unit tests and Kotlin compilation
         working-directory: ESIK
+        env:
+          ESIK_ADMOB_APP_ID: \${{ secrets.ESIK_ADMOB_APP_ID }}
         run: |
           set -euo pipefail
           gradle --no-daemon --stacktrace clean testDebugUnitTest lintDebug assembleDebug bundleRelease --warning-mode all
