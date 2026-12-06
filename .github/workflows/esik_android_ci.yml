@@ -66,22 +66,20 @@ jobs:
       - name: Run Android unit tests and Kotlin compilation
         working-directory: ESIK
         run: |
-          set +e
+          set -euo pipefail
           gradle clean testDebugUnitTest lintDebug assembleDebug bundleRelease --warning-mode all
           mkdir -p build/outputs/play-release
-          cp app/build/outputs/bundle/release/app-release.aab build/outputs/play-release/esik-1.0.0-unsigned.aab
-          gradle_status=$?
+          cp app/build/outputs/bundle/release/app-release.aab build/outputs/play-release/esik-1.0.0.aab
           report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
           if [ -f "$report" ]; then
             cat "$report"
           fi
-          exit "$gradle_status"
 
       - name: Upload Play release bundle artifact
         if: success()
         uses: actions/upload-artifact@v6
         with:
           name: esik-1.0.0-release-aab
-          path: ESIK/build/outputs/play-release/esik-1.0.0-unsigned.aab
+          path: ESIK/build/outputs/play-release/esik-1.0.0.aab
           if-no-files-found: error
           retention-days: 14
