@@ -41,3 +41,35 @@ gcloud functions deploy gemini-proxy \
 ```
 
 HTTP endpoint herkese açık tetikleyici olarak dağıtılır; uygulama her istekte Firebase ID token gönderir ve proxy token'ı sunucu tarafında doğrular. Secret Manager anahtarını hiçbir zaman istemciye veya Git deposuna koymayın. Dağıtım sonrası HTTPS URL'sini Android Gradle özelliği `esikGeminiProxyUrl` olarak verin. Bu komut gerçek Google Cloud dağıtımı yapmaz; yalnızca tekrarlanabilir dağıtım yönergesidir.
+
+
+## Android release build
+
+The Android app uses package `com.esik.app`, `minSdk 26`, and Android 16 `compileSdk/targetSdk 36`. Current release identity is `versionCode 2` / `versionName 1.0.0`.
+
+From the repository root, build and test with JDK 17 and Android SDK Platform 36:
+
+```bash
+cd ESIK
+gradle clean testDebugUnitTest lintDebug assembleDebug bundleRelease
+```
+
+The release bundle is written to `ESIK/app/build/outputs/bundle/release/app-release.aab`. If no upload keystore is configured, this is an unsigned AAB and cannot be uploaded as a release artifact. For a signed CI build, configure these GitHub Actions secrets:
+
+- `ESIK_UPLOAD_KEYSTORE_BASE64`
+- `ESIK_UPLOAD_KEYSTORE_PASSWORD`
+- `ESIK_UPLOAD_KEY_ALIAS`
+- `ESIK_UPLOAD_KEY_PASSWORD`
+
+Never commit the keystore or its passwords. Keep a secure backup of the upload key.
+
+## Store and policy documents
+
+- [Privacy policy](PRIVACY.md)
+- [Terms and community rules](TERMS.md)
+- [Account deletion instructions](DELETE_ACCOUNT.md)
+- [Turkish Play Store listing draft](ESIK/docs/PLAY_STORE_LISTING_TR.md)
+- [External production blockers](ESIK/docs/RELEASE_BLOCKERS.md)
+- [Architecture](ESIK/docs/ARCHITECTURE.md)
+
+A successful CI build does not mean Firebase, Gemini, AdMob, UMP, FCM or Play Console production configuration has been completed. See the release blockers document before submitting to Play.
