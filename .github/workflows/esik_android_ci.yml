@@ -66,8 +66,8 @@ jobs:
       - name: Configure optional Firebase and Gemini production values
         shell: bash
         env:
-          GOOGLE_SERVICES_BASE64: \${{ secrets.ESIK_GOOGLE_SERVICES_JSON_BASE64 }}
-          GEMINI_PROXY_URL: \${{ secrets.ESIK_GEMINI_PROXY_URL }}
+          GOOGLE_SERVICES_BASE64: ${{ secrets.ESIK_GOOGLE_SERVICES_JSON_BASE64 }}
+          GEMINI_PROXY_URL: ${{ secrets.ESIK_GEMINI_PROXY_URL }}
         run: |
           set -euo pipefail
           if [ -n "$GOOGLE_SERVICES_BASE64" ]; then
@@ -82,7 +82,7 @@ jobs:
       - name: Run Android unit tests and Kotlin compilation
         working-directory: ESIK
         env:
-          ESIK_ADMOB_APP_ID: \${{ secrets.ESIK_ADMOB_APP_ID }}
+          ESIK_ADMOB_APP_ID: ${{ secrets.ESIK_ADMOB_APP_ID }}
         run: |
           set -euo pipefail
           gradle --no-daemon --stacktrace clean testDebugUnitTest lintDebug assembleDebug bundleRelease --warning-mode all
