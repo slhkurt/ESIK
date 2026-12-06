@@ -317,6 +317,26 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
         submitReport("comment", commentId, reason)
     }
 
+    fun deleteComment(commentId: String) {
+        viewModelScope.launch {
+            runCatching {
+                val user = auth?.currentUser ?: throw IllegalStateException("Yorum silmek için oturum açmalısın.")
+                val database = firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")
+                val reference = database.collection("news_comments").document(commentId)
+                val snapshot = reference.get().await()
+                if (snapshot.getString("authorId") != user.uid) {
+                    throw SecurityException("Yalnızca kendi yorumunu silebilirsin.")
+                }
+                reference.delete().await()
+                dao.deleteComment(commentId)
+            }.onSuccess {
+                mutableUi.value = mutableUi.value.copy(snackbarMessage = "Yorumun silindi.")
+            }.onFailure { error ->
+                mutableUi.value = mutableUi.value.copy(snackbarMessage = error.message ?: "Yorum silinemedi.")
+            }
+        }
+    }
+
     fun blockUser(userId: String) {
         viewModelScope.launch {
             runCatching { preferencesStore.blockUser(userId) }

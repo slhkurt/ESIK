@@ -8,21 +8,44 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 val geminiProxyUrl = providers.gradleProperty("esikGeminiProxyUrl").orElse("").get()
+val admobAppId = System.getenv("ESIK_ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
+    ?: "ca-app-pub-3940256099942544~3347511713"
+val releaseKeystorePath = System.getenv("ESIK_UPLOAD_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("ESIK_UPLOAD_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("ESIK_UPLOAD_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ESIK_UPLOAD_KEY_PASSWORD")
+val hasReleaseSigning = listOf(releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
 android {
     namespace = "com.esik.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.esik.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["admobAppId"] = admobAppId
     }
     buildFeatures { compose = true; buildConfig = true }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
-        getByName("debug") { buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"") }
-        getByName("release") { buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"") }
+        getByName("debug") {
+            buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"")
+        }
+        getByName("release") {
+            buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
