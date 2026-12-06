@@ -25,9 +25,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
-        getByName("debug") { buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"") }
-        getByName("release") { buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"") }
+        getByName("debug") {
+            buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"")
+        }
+        getByName("release") {
+            buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
