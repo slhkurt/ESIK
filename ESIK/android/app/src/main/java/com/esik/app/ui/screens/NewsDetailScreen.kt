@@ -42,6 +42,7 @@ import com.esik.app.data.model.NewsArticleEntity
 import com.esik.app.data.model.TimelineEventEntity
 import com.esik.app.ui.components.ShareBottomSheet
 import com.esik.app.ui.viewmodel.EsikViewModel
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -99,9 +100,7 @@ fun NewsDetailScreen(
                                 expiresAtEpochMillis = expires
                             )
                         }
-                        if (incoming.isNotEmpty()) {
-                            CoroutineScope(Dispatchers.IO).launch { dao.upsertComments(incoming) }
-                        }
+                        CoroutineScope(Dispatchers.IO).launch { dao.replaceCommentsForNews(newsId, incoming) }
                     }
                 }
         }.getOrNull()
@@ -250,8 +249,10 @@ fun NewsDetailScreen(
                         CommentCard(
                             comment = comment,
                             blocked = comment.authorId in state.preferences.blockedUserIds,
+                            canDelete = runCatching { FirebaseAuth.getInstance().currentUser?.uid == comment.authorId }.getOrDefault(false),
                             onReport = { viewModel.reportComment(comment.id, "Kullanıcı bildirimi") },
-                            onBlock = { viewModel.blockUser(comment.authorId) }
+                            onBlock = { viewModel.blockUser(comment.authorId) },
+                            onDelete = { viewModel.deleteComment(comment.id) }
                         )
                     }
                 }
@@ -280,8 +281,29 @@ private fun TimelineRow(event: TimelineEventEntity, context: Context) {
 }
 
 @Composable
-private fun CommentCard(comment: CommentModel, blocked: Boolean, onReport: () -> Unit, onBlock: () -> Unit) {
+private fun CommentCard(
+    comment: CommentModel,
+    blocked: Boolean,
+    canDelete: Boolean,
+    onReport: () -> Unit,
+    onBlock: () -> Unit,
+    onDelete: () -> Unit
+) {
     if (blocked) return
+    var confirmDelete by remember(comment.id) { mutableStateOf(false) }
+    if (confirmDelete) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Yorumu sil") },
+            text = { Text("Bu yorum kalıcı olarak silinsin mi?") },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Sil") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Vazgeç") }
+            }
+        )
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(comment.authorDisplayName, style = MaterialTheme.typography.labelLarge)
@@ -289,6 +311,7 @@ private fun CommentCard(comment: CommentModel, blocked: Boolean, onReport: () ->
             Row {
                 TextButton(onClick = onReport) { Text("Yorumu Bildir") }
                 TextButton(onClick = onBlock) { Text("Kullanıcıyı Engelle") }
+                if (canDelete) TextButton(onClick = { confirmDelete = true }) { Text("Yorumumu Sil") }
             }
         }
     }
