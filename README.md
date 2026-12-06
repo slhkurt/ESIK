@@ -54,7 +54,7 @@ cd ESIK
 gradle clean testDebugUnitTest lintDebug assembleDebug bundleRelease
 ```
 
-The release bundle is written to `ESIK/app/build/outputs/bundle/release/app-release.aab`. If no upload keystore is configured, this is an unsigned AAB and cannot be uploaded as a release artifact. For a signed CI build, configure these GitHub Actions secrets:
+The release bundle is written to `ESIK/android/app/build/outputs/bundle/release/app-release.aab`. It is not ready for Play upload until it is signed with the dedicated upload key configured through the CI secrets below. For a signed CI build, configure these GitHub Actions secrets:
 
 - `ESIK_UPLOAD_KEYSTORE_BASE64`
 - `ESIK_UPLOAD_KEYSTORE_PASSWORD`
