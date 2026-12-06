@@ -58,3 +58,12 @@ jobs:
             cat "$report"
           fi
           exit "$gradle_status"
+
+      - name: Upload Play release bundle artifact
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: esik-1.0.0-unsigned-aab
+          path: ESIK/build/outputs/play-release/esik-1.0.0-unsigned.aab
+          if-no-files-found: error
+          retention-days: 14
