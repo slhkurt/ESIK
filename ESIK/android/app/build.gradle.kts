@@ -8,6 +8,8 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 val geminiProxyUrl = providers.gradleProperty("esikGeminiProxyUrl").orElse("").get()
+val admobAppId = System.getenv("ESIK_ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
+    ?: "ca-app-pub-3940256099942544~3347511713"
 val releaseKeystorePath = System.getenv("ESIK_UPLOAD_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("ESIK_UPLOAD_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ESIK_UPLOAD_KEY_ALIAS")
@@ -23,6 +25,7 @@ android {
         versionCode = 2
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["admobAppId"] = admobAppId
     }
     buildFeatures { compose = true; buildConfig = true }
     signingConfigs {
