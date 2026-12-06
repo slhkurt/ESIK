@@ -67,7 +67,7 @@ jobs:
         working-directory: ESIK
         run: |
           set -euo pipefail
-          gradle clean testDebugUnitTest lintDebug assembleDebug bundleRelease --warning-mode all
+          gradle --no-daemon --stacktrace clean testDebugUnitTest lintDebug assembleDebug bundleRelease --warning-mode all
           mkdir -p build/outputs/play-release
           cp android/app/build/outputs/bundle/release/app-release.aab build/outputs/play-release/esik-1.0.0.aab
           report="android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
