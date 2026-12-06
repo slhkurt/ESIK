@@ -8,6 +8,11 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 val geminiProxyUrl = providers.gradleProperty("esikGeminiProxyUrl").orElse("").get()
+val releaseKeystorePath = System.getenv("ESIK_UPLOAD_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("ESIK_UPLOAD_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("ESIK_UPLOAD_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ESIK_UPLOAD_KEY_PASSWORD")
+val hasReleaseSigning = listOf(releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
 android {
     namespace = "com.esik.app"
     compileSdk = 36
