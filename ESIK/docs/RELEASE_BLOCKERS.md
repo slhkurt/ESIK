@@ -5,16 +5,16 @@ Bu liste, kaynak kodu değişikliğiyle tek başına tamamlanamayacak üretim ve
 ## Geliştirici tarafından yapılması gereken harici işlemler
 
 - [ ] Firebase üretim projesi oluşturulmalı; Android app package `com.esik.app` kaydedilmeli.
-- [ ] `google-services.json` yerel release ortamına eklenmeli (Git'e eklenmemeli).
+- [ ] `ESIK_GOOGLE_SERVICES_JSON_BASE64` GitHub Actions Secret olarak eklenmeli; CI dosyayı `ESIK/android/app/google-services.json` konumuna geçici olarak yazar (Git'e eklenmemeli).
 - [ ] Firebase Authentication Email/Password, Google ve Anonymous sağlayıcıları yapılandırılmalı.
 - [ ] Firestore Rules ve Indexes üretim projesine dağıtılmalı; TTL alanı her gerekli koleksiyonda etkinleştirilmeli.
 - [ ] Firebase servis hesabı için yalnızca gerekli Firestore yazma izinleri verilmeli.
 - [ ] GitHub Actions Secrets: `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON`.
 - [ ] Gemini proxy Google Cloud Functions'a dağıtılmalı; Secret Manager anahtarı bağlanmalı.
-- [ ] `esikGeminiProxyUrl` release Gradle property olarak CI secret üzerinden sağlanmalı.
+- [ ] `ESIK_GEMINI_PROXY_URL` GitHub Actions Secret olarak eklenmeli; CI bunu geçici Gradle property olarak aktarır.
 - [ ] İmzalama için GitHub Secrets: `ESIK_UPLOAD_KEYSTORE_BASE64`, `ESIK_UPLOAD_KEYSTORE_PASSWORD`, `ESIK_UPLOAD_KEY_ALIAS`, `ESIK_UPLOAD_KEY_PASSWORD` (keystore güvenli yerde yedeklenmeli).
 - [ ] Google OAuth SHA-1/SHA-256 imzalama parmak izleri Play App Signing ve debug anahtarları için tanımlanmalı.
-- [ ] Google Mobile Ads gerçek uygulama kimliği ve reklam birimleri oluşturulmalı; test ID'leri üretimden önce değiştirilmeli.
+- [ ] `ESIK_ADMOB_APP_ID` GitHub Actions Secret olarak gerçek AdMob uygulama kimliğiyle eklenmeli; yoksa derleme test uygulama kimliğini kullanır ve AAB Play'e yüklenmemelidir. Reklam birimleri de üretimden önce test kimliklerinden ayrılmalıdır.
 - [ ] UMP formu AdMob Privacy & messaging içinde yapılandırılmalı; EEA/UK/Türkiye hedefleme gereksinimleri incelenmeli.
 - [ ] FCM bildirim gönderim kaynağı ve token kayıt stratejisi yapılandırılmalı; gerçek cihaz testi yapılmalı.
 - [ ] Google Play Console geliştirici hesabında uygulama kaydı açılmalı.
