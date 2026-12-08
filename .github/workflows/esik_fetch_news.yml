@@ -5,8 +5,14 @@ on:
   workflow_dispatch:
   push:
     branches: [main, "feat/**"]
+    paths:
+      - "ESIK/backend/**"
+      - ".github/workflows/esik_fetch_news.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "ESIK/backend/**"
+      - ".github/workflows/esik_fetch_news.yml"
 permissions:
   contents: read
 concurrency:
