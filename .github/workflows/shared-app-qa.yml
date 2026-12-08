@@ -17,8 +17,6 @@ on:
       - "ESIK/build.gradle.kts"
       - "ESIK/settings.gradle.kts"
   workflow_dispatch:
-  schedule:
-    - cron: "45 3 * * 1-5"
 
 permissions:
   contents: read
