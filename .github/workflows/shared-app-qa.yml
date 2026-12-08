@@ -36,5 +36,8 @@ jobs:
       build_system: gradle
       gradle_version: "8.13"
       suite_key: android-smoke
+      python_test_directory: ESIK
+      python_requirements_file: backend/requirements.txt
+      python_test_target: backend/test_scraper_logic.py
     secrets:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
