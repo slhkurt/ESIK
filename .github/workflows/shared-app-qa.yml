@@ -33,6 +33,7 @@ jobs:
       package_id: com.esik.app
       build_system: gradle
       gradle_module_path: android/app
+      gradle_module_task_path: app
       gradle_version: "8.13"
       suite_key: android-smoke
       python_test_directory: ESIK
