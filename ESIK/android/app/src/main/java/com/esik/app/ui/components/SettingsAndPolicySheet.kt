@@ -83,7 +83,7 @@ fun SettingsAndPolicySheet(state: EsikUiState, viewModel: EsikViewModel, onDismi
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/TERMS.md"))) }) { Text("Koşullar") }
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/ACCOUNT_DELETION.md"))) }) { Text("Hesap silme talebi") }
             }
-            Text("Anonim hesap kimliği: \${firebaseUid ?: "Hazırlanıyor"}", style = MaterialTheme.typography.bodySmall)
+            Text("Anonim hesap kimliği: ${firebaseUid ?: "Hazırlanıyor"}", style = MaterialTheme.typography.bodySmall)
             TextButton(
                 enabled = !firebaseUid.isNullOrBlank(),
                 onClick = {
