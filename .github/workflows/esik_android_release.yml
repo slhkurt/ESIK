@@ -97,6 +97,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: esik-release-aab-v${{ inputs.version_name }}
-          path: ESIK/app/build/outputs/bundle/release/app-release.aab
+          path: ESIK/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
