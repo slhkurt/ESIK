@@ -1,35 +1,45 @@
-# EŞİK Android release hazırlığı (GitHub + Mac)
+# EŞİK — Google Play yayın akışı (yalnızca GitHub)
 
-Bu doküman ilk Google Play AAB'sini üretmek için kullanılan güvenli akışı açıklar.
+Bu proje Android Studio kurulmadan GitHub Actions üzerinde derlenebilir. Android Studio veya yerel Android SDK gerekmez.
 
-## Mevcut proje değerleri
+## Proje kimliği
 
-- Android proje dizini: `ESIK/android`
-- Gradle proje dizini: `ESIK`
+- Repository: `slhkurt/ESIK`
+- Gradle kökü: `ESIK/`
+- Android modülü: `ESIK/android/app`
 - Application ID: `com.esik.app`
-- Minimum API: 26
-- Google Play yeni uygulama hedefi: API 36 veya üzeri (yayın tarihinde tekrar doğrulayın)
+- minSdk: 26
+- targetSdk / compileSdk: 36
 - JDK: 17
 - Gradle: 8.13
 - Android Gradle Plugin: 8.13.2
 
-## 1. Mac'te Android Studio ve araçlar
+## GitHub Actions iş akışları
 
-1. Android Studio'yu güncel kararlı sürümle kurun.
-2. Android Studio > Settings > Languages & Frameworks > Android SDK bölümünden Android 16 / API 36 platformunu ve Android SDK Build-Tools 36.0.0'ı yükleyin.
-3. Android Studio'nun kullandığı JDK 17 olduğundan emin olun.
-4. Depoyu Mac'e klonlayın ve `ESIK` dizinini Android Studio'dan açın. Gradle proje kök dizini `ESIK` olmalıdır.
+- `EŞİK Android CI`: unit test, lint, debug APK ve imzasız AAB ön kontrolü.
+- `EŞİK Signed Android App Bundle`: GitHub Actions Secrets ile imzalı release AAB üretimi.
+- `EŞİK News Fetch and AI`: RSS haber toplama ve Gemini özetleme backend'i.
 
-## 2. Firebase yapılandırması
+AAB üretimi için Actions > EŞİK Android CI çalıştırması tamamlanınca `esik-unsigned-preflight-aab` artifact'i görülebilir. Bu dosya Play Console'a yüklenemez; yalnızca release derlemesini doğrular.
 
-1. Firebase Console'daki Android uygulamasının paket adı tam olarak `com.esik.app` olmalıdır.
-2. İlgili projeye ait `google-services.json` dosyasını `ESIK/android/app/google-services.json` konumuna indirin.
-3. Bu dosyayı Git'e commit etmeyin. Depoda gizli tutulmalı; GitHub Actions için içeriğini `GOOGLE_SERVICES_JSON` adlı Actions secret olarak ekleyin.
-4. README'de belirtilen Firebase Authentication, Firestore ve FCM kurulumlarının tamamlandığını doğrulayın.
+## Firebase ve backend secret'ları
 
-## 3. Upload keystore oluşturma (Mac)
+Repository Settings > Secrets and variables > Actions > New repository secret bölümünde:
 
-İlk Play yüklemesi için upload key oluşturun. Terminal'de:
+| Secret | İçerik |
+|---|---|
+| `GOOGLE_SERVICES_JSON` | Firebase Android uygulaması `com.esik.app` için indirilen tam google-services.json içeriği |
+| `ESIK_GEMINI_PROXY_URL` | Firebase ID token doğrulayan Gemini proxy HTTPS URL'si |
+| `GEMINI_API_KEY` | Gemini API anahtarı; yalnızca backend workflow |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Haberleri Firestore'a yazan backend servis hesabı JSON'u |
+
+İsteğe bağlı Actions Variable: `ESIK_RSS_FEEDS_JSON` (RSS feed JSON listesi).
+
+Firebase Console'da Anonymous Authentication ve Firestore etkinleştirilmeli; `firestore.rules` ve `firestore.indexes.json` yayımlanmalıdır. Backend'in Firebase servis hesabına yalnızca gerekli Firestore yazma yetkileri verilmelidir.
+
+## Upload key ve imzalı AAB
+
+İlk Play yüklemesi için bir upload keystore üretmek gerekir. Bu anahtar Android Studio gerektirmez; Mac Terminal'de veya güvenilir bir JDK ortamında oluşturulabilir:
 
 ```bash
 mkdir -p "$HOME/.esik-android"
@@ -39,68 +49,44 @@ keytool -genkeypair -v \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-- Güçlü ve benzersiz parola belirleyin; güvenli parola yöneticisine kaydedin.
-- Keystore dosyasını ve parolalarını kaybetmeyin. Bunlar olmadan sonraki güncellemeleri imzalamak zorlaşır.
-- Keystore'u Git'e, e-postaya veya sohbete yüklemeyin.
-- Google Play App Signing kullanıldığında bu anahtar upload key olarak kullanılır; Google dağıtım imza anahtarını yönetir.
+Dosyayı ve parolaları parola yöneticisinde saklayın. Keystore'u repoya, sohbete veya e-postaya yüklemeyin.
 
-## 4. GitHub Actions secrets
-
-GitHub > slhkurt/ESIK > Settings > Secrets and variables > Actions > New repository secret yolunu açın.
-
-Aşağıdaki secret'ları ekleyin:
-
-| Secret adı | Değer |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | Mac'teki JKS dosyasının Base64 içeriği |
-| `ANDROID_KEYSTORE_PASSWORD` | Keystore parolası |
-| `ANDROID_KEY_ALIAS` | `esik-upload` |
-| `ANDROID_KEY_PASSWORD` | Anahtar parolası |
-| `GOOGLE_SERVICES_JSON` | Firebase'den indirilen JSON dosyasının tam içeriği |
-| `ESIK_GEMINI_PROXY_URL` | Kimlik doğrulamalı Gemini proxy HTTPS adresi |
-
-JKS dosyasını Base64'e çevirmek için Mac Terminal:
-
+Base64 oluşturma (macOS):
 ```bash
-base64 < "$HOME/.esik-android/esik-upload.jks" | tr -d '\\n' | pbcopy
+base64 < "$HOME/.esik-android/esik-upload.jks" | tr -d '\n' | pbcopy
 ```
 
-Panoya kopyalanan değeri yalnızca `ANDROID_KEYSTORE_BASE64` secret alanına yapıştırın. Base64 şifreleme değildir; dosyanın içeriğini gizli kabul edin.
+Aşağıdaki repository Actions Secrets değerlerini ekleyin:
 
-## 5. Mac'te yerel derleme
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS` (örneğin `esik-upload`)
+- `ANDROID_KEY_PASSWORD`
 
-Firebase dosyası yerel olarak yerinde ve upload key mevcutken Terminal'de, Gradle 8.13 kurulu olacak şekilde:
+Ardından Actions > EŞİK Signed Android App Bundle > Run workflow. İlk sürüm için versionCode `1`, versionName `1.0.0`. Sonraki her yüklemede versionCode artırılmalıdır. Başarılı iş akışından `esik-release-aab-v1.0.0` artifact'ini alın.
 
-```bash
-cd ESIK
-export ANDROID_KEYSTORE_PATH="$HOME/.esik-android/esik-upload.jks"
-read -s ANDROID_KEYSTORE_PASSWORD
-export ANDROID_KEYSTORE_PASSWORD
-export ANDROID_KEY_ALIAS="esik-upload"
-read -s ANDROID_KEY_PASSWORD
-export ANDROID_KEY_PASSWORD
-gradle bundleRelease
-```
+## Reklam durumu
 
-Not: Depoda Gradle Wrapper henüz bulunmuyor; bu nedenle `./gradlew` komutu henüz kullanılamaz. Gradle 8.13'ü yerel olarak kurun veya ilk yerel derleme için Android Studio'nun Gradle kurulumunu tamamlayın.
+Mevcut Android arayüzünde reklam yerleşimi bulunmadığı ve kaynakta Google örnek reklam kimlikleri kullanıldığı için yayın hattında reklam SDK'sı ve örnek reklam kimlikleri kaldırılmıştır. Bu sürüm reklamsızdır. Daha sonra reklam eklenirse gerçek AdMob uygulama/reklam birimi kimlikleri, UMP rıza akışı ve Play Console reklam beyanı birlikte yeniden eklenmelidir.
 
-AAB beklenen konumu:
+## Play Console ön koşulları
 
-`ESIK/android/app/build/outputs/bundle/release/app-release.aab`
+1. Play Console'da uygulamayı `EŞİK`, paket kimliğini `com.esik.app` ile oluşturun.
+2. Uygulama ücretsiz/ücretli seçimini ve destek e-postasını belirleyin.
+3. Gizlilik politikası URL'sini, Veri güvenliği, hedef kitle, içerik derecelendirmesi, reklam (bu sürüm için hayır) ve uygulama erişimi beyanlarını tamamlayın.
+4. Mağaza açıklaması, 512×512 simge, en az gerekli ekran görüntüleri ve grafik varlıkları ekleyin.
+5. Önce internal test veya closed test sürümü yükleyin; gerçek cihazlarda giriş, haber akışı, yorum, AI, bildirim, ses ve hesap/veri silmeyi test edin.
+6. Play App Signing'i etkinleştirip AAB'yi yükleyin.
 
-## 6. GitHub Actions ile imzalı AAB
+Kişisel Play geliştirici hesapları 13 Kasım 2023'ten sonra oluşturulduysa production erişimi için en az 12 tester'ın closed test'e kesintisiz 14 gün katılmış olması gerekir. Bu, gerçek katılımcılarla tamamlanmalıdır; test hesabı/kimlik doğrulama kısıtlarını aşmaya yönelik otomasyon kullanılmamalıdır.
 
-1. GitHub > Actions bölümüne girin.
-2. `EŞİK Signed Android App Bundle` iş akışını seçin.
-3. Run workflow düğmesine basın.
-4. İlk yayın için versionCode `1`, versionName `1.0.0` girin. Play'e her yeni yüklemede versionCode daha yüksek olmalıdır.
-5. İş akışı tamamlandığında `esik-release-aab-v1.0.0` artifact'ini indirin.
-6. Artifact'i Play Console'a yüklemeden önce Mac'te ve gerçek cihazda doğrulayın.
+## Yayın öncesi zorunlu manuel doğrulamalar
 
-## 7. Yayından önce açık kalan ürün kontrolleri
+- Firebase projesi, google-services.json, Firestore rules/indexes ve backend secret'ları doğru mu?
+- Gemini proxy canlı HTTPS URL'si ve Secret Manager GEMINI_API_KEY mevcut mu?
+- Gizlilik politikası gerçek veri akışını ve saklama sürelerini doğru açıklıyor mu?
+- Hesap silme, kullanıcı yorumları ve raporlar canlı Firebase'de doğrulandı mı?
+- Gerçek cihaz testleri ve Play Console pre-launch report temiz mi?
+- Mağaza ekran görüntüleri gerçek uygulama ekranlarından mı?
 
-- AndroidManifest içindeki AdMob uygulama kimliği şu anda Google'ın örnek test kimliğidir. Gerçek AdMob hesabı kullanılacaksa üretim kimliğiyle değiştirilmelidir.
-- `AdManager` içinde örnek test banner/native reklam birimi kimlikleri tanımlıdır. Gerçek reklam yayınlanacaksa bunlar gerçek birim kimlikleriyle değiştirilmeli; reklam yayınlanmayacaksa reklam entegrasyonu ve beyanları buna göre kapatılmalıdır.
-- Uygulama simgesi, ekran görüntüleri, mağaza açıklaması, gizlilik politikası ve Data Safety beyanları tamamlanmalıdır.
-- Firebase kuralları, hesap/veri silme akışı, haber kaynaklarının kullanım şartları ve yorum moderasyonu gerçek servislerle test edilmelidir.
-- Bu workflow AAB üretir; uygulamanın işlevsel, politika uyumlu veya mağazaya hazır olduğunu tek başına kanıtlamaz.
+GitHub Actions'ın başarılı olması uygulamanın Google tarafından onaylanacağını garanti etmez.
