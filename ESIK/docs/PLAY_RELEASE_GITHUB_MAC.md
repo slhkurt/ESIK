@@ -17,7 +17,9 @@ Bu proje Android Studio kurulmadan GitHub Actions üzerinde derlenebilir. Androi
 ## GitHub Actions iş akışları
 
 - `EŞİK Android CI`: unit test, lint, debug APK ve imzasız AAB ön kontrolü.
+- `EŞİK — Shared App QA`: temiz ortamda build ve Pixel 7 / Android 15 açılış testi.
 - `EŞİK Signed Android App Bundle`: GitHub Actions Secrets ile imzalı release AAB üretimi.
+- `EŞİK — Deploy Firestore Rules and Indexes`: elle ve açık onayla Firestore kuralları/indeksleri dağıtımı.
 - `EŞİK News Fetch and AI`: RSS haber toplama ve Gemini özetleme backend'i.
 
 AAB üretimi için Actions > EŞİK Android CI çalıştırması tamamlanınca `esik-unsigned-preflight-aab` artifact'i görülebilir. Bu dosya Play Console'a yüklenemez; yalnızca release derlemesini doğrular.
@@ -31,11 +33,12 @@ Repository Settings > Secrets and variables > Actions > New repository secret b�
 | `GOOGLE_SERVICES_JSON` | Firebase Android uygulaması `com.esik.app` için indirilen tam google-services.json içeriği |
 | `ESIK_GEMINI_PROXY_URL` | Firebase ID token doğrulayan Gemini proxy HTTPS URL'si |
 | `GEMINI_API_KEY` | Gemini API anahtarı; yalnızca backend workflow |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Haberleri Firestore'a yazan backend servis hesabı JSON'u |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Backend servis hesabı JSON'u; haber toplama ve Firestore deploy için uygun en az yetkiyle |
+| `FIREBASE_PROJECT_ID` | Firebase projesinin Project ID değeri; Firestore deploy workflow'u kullanır |
 
 İsteğe bağlı Actions Variable: `ESIK_RSS_FEEDS_JSON` (RSS feed JSON listesi).
 
-Firebase Console'da Anonymous Authentication ve Firestore etkinleştirilmeli; `firestore.rules` ve `firestore.indexes.json` yayımlanmalıdır. Backend'in Firebase servis hesabına yalnızca gerekli Firestore yazma yetkileri verilmelidir.
+Firebase Console'da Anonymous Authentication ve Firestore etkinleştirilmeli. Firestore kurallarını ve indekslerini dağıtmak için Actions > **EŞİK — Deploy Firestore Rules and Indexes** akışını elle başlatın ve onay alanına tam olarak `DEPLOY` yazın. Bu akış yalnızca `firestore.rules` ve `firestore.indexes.json` dosyalarını dağıtır; TTL politikalarını veya Gemini backend'ini dağıtmaz. Ayrıntılar: [Firebase dağıtım rehberi](FIREBASE_FIRESTORE_DEPLOY.md).
 
 ## Upload key ve imzalı AAB
 
