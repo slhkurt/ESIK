@@ -1,5 +1,13 @@
 name: EŞİK Signed Android App Bundle
 on:
+  push:
+    branches:
+      - feat/esik-play-release-pipeline
+    paths:
+      - "ESIK/android/**"
+      - "ESIK/build.gradle.kts"
+      - "ESIK/settings.gradle.kts"
+      - ".github/workflows/esik_android_release.yml"
   workflow_dispatch:
     inputs:
       version_code:
@@ -20,6 +28,9 @@ jobs:
   signed-release:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      RELEASE_VERSION_CODE: ${{ inputs.version_code || '1' }}
+      RELEASE_VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -72,31 +83,26 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/esik-upload.jks"
           chmod 600 "$RUNNER_TEMP/esik-upload.jks"
 
-      - name: Build and sign release AAB
+      - name: Build, test and sign release AAB
         working-directory: ESIK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/esik-upload.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ESIK_GEMINI_PROXY_URL: ${{ secrets.ESIK_GEMINI_PROXY_URL }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "$ESIK_GEMINI_PROXY_URL" ]; then
-            echo "::error::Missing GitHub Actions secret: ESIK_GEMINI_PROXY_URL"
-            exit 1
-          fi
           gradle clean testReleaseUnitTest lintRelease bundleRelease \
-            -PesikVersionCode="${{ inputs.version_code }}" \
-            -PesikVersionName="${{ inputs.version_name }}" \
-            -PesikGeminiProxyUrl="$ESIK_GEMINI_PROXY_URL" \
+            -PesikVersionCode="$RELEASE_VERSION_CODE" \
+            -PesikVersionName="$RELEASE_VERSION_NAME" \
+            -PesikGeminiProxyUrl="" \
             --warning-mode all
 
       - name: Upload signed AAB
         uses: actions/upload-artifact@v4
         with:
-          name: esik-release-aab-v${{ inputs.version_name }}
+          name: esik-release-aab-v${{ env.RELEASE_VERSION_NAME }}
           path: ESIK/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
