@@ -1,0 +1,19 @@
+# Gradle / Android build output
+.gradle/
+**/build/
+local.properties
+
+# Local Firebase configuration (contains project identifiers and should not be committed)
+ESIK/android/app/google-services.json
+
+# Signing material - never commit private keys
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Local environment and IDE files
+.env
+.env.*
+.idea/
+.DS_Store
