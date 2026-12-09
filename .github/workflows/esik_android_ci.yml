@@ -49,12 +49,11 @@ jobs:
           cache-provider: basic
       - name: Run Android unit tests, lint and debug build
         working-directory: ESIK
-        run: |
-          gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
+        run: gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
       - name: Publish debug APK for device testing
         uses: actions/upload-artifact@v4
         with:
           name: esik-debug-apk
-          path: ESIK/app/build/outputs/apk/debug/app-debug.apk
+          path: ESIK/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
