@@ -43,7 +43,7 @@ EŞİK kişisel verileri satmaz. Veriler, yalnızca yukarıda belirtilen hizmetl
 
 Uygulama içindeki **Ayarlar > Hesabımı ve Tüm Verilerimi Kalıcı Olarak Sil** işlemi; oturum açmış anonim Firebase kullanıcısına ait yorum, bildirim ve desteklenen kullanıcı kayıtlarını, Firebase anonim hesabını ve cihazdaki yerel verileri silmeyi dener. İşlem başarısız olursa uygulama hata gösterir; yeniden kimlik doğrulama gerekebilir. Yedekler veya hizmet sağlayıcıların güvenlik kayıtları derhal silinmeyebilir.
 
-KVKK kapsamındaki talepleriniz, erişim/düzeltme/silme başvurularınız veya gizlilik sorularınız için **salih.kurt.1511@gmail.com** adresine başvurabilirsiniz. Başvuruda gereksiz hassas bilgi göndermeyin.
+Uygulamaya erişemiyorsanız [EŞİK dış hesap silme başvuru sayfasını](https://github.com/slhkurt/ESIK/blob/main/ACCOUNT_DELETION.md) kullanarak e-posta yoluyla talep gönderebilirsiniz. Ayarlar ekranından anonim Firebase UID'nizi kopyalayabilirsiniz. KVKK kapsamındaki erişim/düzeltme/silme başvuruları ve gizlilik soruları için **salih.kurt.1511@gmail.com** adresine başvurabilirsiniz. Başvuruda parola veya doğrulama kodu göndermeyin.
 
 ## 8. Çocukların gizliliği
 
