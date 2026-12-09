@@ -2,7 +2,7 @@
 
 ## GitHub / derleme
 - [ ] PR #10 içindeki Android CI başarılı
-- [ ] Shared App QA başarılı
+- [ ] Shared App QA başarılı (emülatör açılış testi dahil)
 - [ ] Release lint ve unit test başarılı
 - [ ] İmzasız AAB ön kontrol artifact'i oluştu
 - [ ] Firebase ve Gemini release secrets güvenli şekilde eklendi
@@ -14,9 +14,11 @@
 - [ ] Firebase Android app applicationId `com.esik.app`
 - [ ] `google-services.json` GitHub Secret olarak eklendi
 - [ ] Anonymous Authentication etkin
-- [ ] Firestore rules ve indexes deploy edildi
+- [ ] `FIREBASE_PROJECT_ID` ve uygun yetkili `FIREBASE_SERVICE_ACCOUNT_JSON` secrets eklendi
+- [ ] Firestore rules ve indexes Actions workflow'u ile canlı projeye deploy edildi
+- [ ] Firestore TTL politikaları gereken collection group'lar için ayrıca etkinleştirildi
 - [ ] Backend servis hesabı least-privilege yetkilerle oluşturuldu
-- [ ] `FIREBASE_SERVICE_ACCOUNT_JSON` ve `GEMINI_API_KEY` secrets eklendi
+- [ ] `GEMINI_API_KEY` secret eklendi
 - [ ] Gemini proxy deploy edildi; Firebase ID token doğrulaması canlıda test edildi
 - [ ] `ESIK_GEMINI_PROXY_URL` secret eklendi
 - [ ] Haber toplama workflow'u gerçek Firestore'a veri yazabildi
