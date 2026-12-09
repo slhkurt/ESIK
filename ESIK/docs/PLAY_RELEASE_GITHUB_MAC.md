@@ -18,7 +18,7 @@ Bu doküman ilk Google Play AAB'sini üretmek için kullanılan güvenli akış�
 1. Android Studio'yu güncel kararlı sürümle kurun.
 2. Android Studio > Settings > Languages & Frameworks > Android SDK bölümünden Android 16 / API 36 platformunu ve Android SDK Build-Tools 36.0.0'ı yükleyin.
 3. Android Studio'nun kullandığı JDK 17 olduğundan emin olun.
-4. Depoyu Mac'e klonlayın ve `ESIK` dizinini Android Studio'dan açın. Gradle projesi kök dizini `ESIK` olmalıdır.
+4. Depoyu Mac'e klonlayın ve `ESIK` dizinini Android Studio'dan açın. Gradle proje kök dizini `ESIK` olmalıdır.
 
 ## 2. Firebase yapılandırması
 
@@ -69,7 +69,7 @@ Panoya kopyalanan değeri yalnızca `ANDROID_KEYSTORE_BASE64` secret alanına ya
 
 ## 5. Mac'te yerel derleme
 
-Firebase dosyası yerel olarak yerinde ve upload key mevcutken Terminal'de:
+Firebase dosyası yerel olarak yerinde ve upload key mevcutken Terminal'de, Gradle 8.13 kurulu olacak şekilde:
 
 ```bash
 cd ESIK
@@ -79,10 +79,10 @@ export ANDROID_KEYSTORE_PASSWORD
 export ANDROID_KEY_ALIAS="esik-upload"
 read -s ANDROID_KEY_PASSWORD
 export ANDROID_KEY_PASSWORD
-./gradlew bundleRelease
+gradle bundleRelease
 ```
 
-Not: Depoda Gradle Wrapper henüz bulunmuyor. İlk hazırlıkta Android Studio'nun Gradle senkronizasyonunu kullanın veya Gradle 8.13 kuruluysa `gradle bundleRelease` çalıştırın. Wrapper eklenmeden `./gradlew` komutu çalışmaz.
+Not: Depoda Gradle Wrapper henüz bulunmuyor; bu nedenle `./gradlew` komutu henüz kullanılamaz. Gradle 8.13'ü yerel olarak kurun veya ilk yerel derleme için Android Studio'nun Gradle kurulumunu tamamlayın.
 
 AAB beklenen konumu:
 
