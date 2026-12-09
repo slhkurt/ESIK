@@ -4,7 +4,7 @@
 EŞİK
 
 ## Kısa açıklama
-Gündemi takip et, haberleri kaynaklarıyla keşfet ve yapay zekâ destekli özetlerle gelişmeleri anla.
+Haberleri kaynaklarıyla takip et, yapay zekâ destekli özetlerle gündemi keşfet.
 
 ## Tam açıklama
 EŞİK, gündemi daha anlaşılır ve düzenli takip etmen için haberleri kaynak bağlantılarıyla bir araya getirir.
