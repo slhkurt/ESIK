@@ -11,6 +11,8 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "ESIK/android/**"
+      - "ESIK/build.gradle.kts"
+      - "ESIK/settings.gradle.kts"
       - ".github/workflows/esik_android_ci.yml"
   workflow_dispatch:
 
@@ -24,7 +26,7 @@ concurrency:
 jobs:
   android-unit-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -39,20 +41,20 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.13"
           cache-provider: basic
-      - name: Run Android unit tests and Kotlin compilation
+      - name: Run Android unit tests, lint and debug build
         working-directory: ESIK
         run: |
-          set +e
           gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
-          gradle_status=$?
-          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
-          if [ -f "$report" ]; then
-            cat "$report"
-          fi
-          exit "$gradle_status"
+      - name: Publish debug APK for device testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: esik-debug-apk
+          path: ESIK/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
