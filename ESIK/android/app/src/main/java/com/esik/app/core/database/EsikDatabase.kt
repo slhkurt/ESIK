@@ -12,7 +12,7 @@ import com.esik.app.core.database.entity.TimelineEntity
 @Database(
     entities = [NewsEntity::class, TimelineEntity::class, CommentEntity::class],
     version = 1,
-    exportSchema = true
+    exportSchema = false
 )
 abstract class EsikDatabase : RoomDatabase() {
     abstract fun retentionDao(): RetentionDao
