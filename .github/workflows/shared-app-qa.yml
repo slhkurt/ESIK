@@ -16,13 +16,14 @@ on:
       - "ESIK/backend/**"
       - "ESIK/build.gradle.kts"
       - "ESIK/settings.gradle.kts"
+      - ".github/workflows/shared-app-qa.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  # Build, emulator matrix and reporting are maintained centrally in the shared workflow.
+  # Keep PR smoke checks on a modern, supported emulator; broader device coverage can be run separately.
   android-qa:
     uses: slhkurt/NIYET_V1/.github/workflows/app-qa-reusable-v2.yml@main
     with:
@@ -39,5 +40,6 @@ jobs:
       python_test_directory: ESIK
       python_requirements_file: backend/requirements.txt
       python_test_target: backend/test_scraper_logic.py
+      device_matrix_json: '[{"device":"Pixel 7","profile":"pixel_7","profile_key":"pixel_7_api35","account_no":12,"api":35}]'
     secrets:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
