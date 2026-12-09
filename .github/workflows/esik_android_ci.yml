@@ -49,11 +49,18 @@ jobs:
           cache-provider: basic
       - name: Run Android unit tests, lint and debug build
         working-directory: ESIK
-        run: gradle clean testDebugUnitTest lintDebug assembleDebug --warning-mode all
+        run: gradle clean testDebugUnitTest testReleaseUnitTest lintDebug lintRelease assembleDebug bundleRelease --warning-mode all
       - name: Publish debug APK for device testing
         uses: actions/upload-artifact@v4
         with:
           name: esik-debug-apk
           path: ESIK/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish unsigned release AAB preflight artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: esik-unsigned-preflight-aab
+          path: ESIK/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
