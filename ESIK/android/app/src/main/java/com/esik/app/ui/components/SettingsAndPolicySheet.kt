@@ -1,5 +1,6 @@
 package com.esik.app.ui.components
 
+import io.github.jan.supabase.auth.auth
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
