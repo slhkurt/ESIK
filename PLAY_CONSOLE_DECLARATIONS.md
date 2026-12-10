@@ -56,3 +56,38 @@ Mevcut Android manifest ve bağımlılık dosyasında GPS/konum izni, kişiler, 
 4. Data Safety formunu Play Console SDK envanteri ve üretim trafik gözlemiyle eşleştirin.
 5. Hesap silme e-posta taleplerini izleyip Firebase Auth/Firestore kayıtlarını gerçekten sildiğinizi test edin.
 6. Bu taslağı yasal danışmanlık olarak kabul etmeyin; beyanların doğruluğundan uygulama sahibi sorumludur.
+
+
+## Haberler ve Dergiler beyanı — 10 Aralık 2026 politika düzeltmesi
+
+Bu bölüm, Google Play Console'daki Haberler ve Dergiler beyanını doldururken kullanılacak operasyonel taslaktır. Son seçimler, Play Console'daki gerçek hesap tüzel kişi bilgileriyle karşılaştırılmalıdır.
+
+| Beyan alanı | EŞİK için taslak |
+|---|---|
+| Haber veya dergi uygulaması mı? | Evet |
+| İçerik odağı | Haberler ve güncel olaylar |
+| Üçüncü taraf haber toplayıcısı mı? | Evet. BBC, The Guardian ve TRT Haber gibi üçüncü taraf RSS yayıncılarından içerik derlenir ve kaynak bağlantısıyla sunulur. |
+| Yayıncı / iletişim URL'si | `https://github.com/slhkurt/ESIK/blob/main/contact.html` (GitHub Pages etkinleştirilip doğrulanırsa `https://slhkurt.github.io/ESIK/contact.html` kullanılabilir.) |
+| Yayıncı adı | Salih Kurt (Play Console geliştirici hesabındaki yasal kişi bilgisiyle aynı olmalı) |
+| Kuruluş türü | Bireysel/bağımsız özel yayıncı. Console seçenekleri arasında tüzel kişi durumuna uygun olanı seç; şirket veya kâr amacı gütmeyen kuruluş gibi yanlış bir beyan yapma. |
+| Editoryal ilkeler URL'si | `https://github.com/slhkurt/ESIK/blob/main/public-site/editorial-policy.html` (Pages doğrulanınca `https://slhkurt.github.io/ESIK/editorial-policy.html`) |
+
+### İçerik güncelliği ve kaynak denetimleri
+
+- Güncel haberler için uygulama 7 günlük saklama penceresi kullanır; bu, Google Play'in güncel olay/haber içeriği için belirttiği 30 günlük üst sınırdan daha kısadır.
+- Yayın veya güncelleme tarihi bulunmayan RSS öğeleri artık içeri alım zamanını yayın tarihi gibi göstermez; doğrudan reddedilir.
+- Kaynak yayıncı adı veya geçerli orijinal makale URL'si olmayan kayıtlar Firestore'a yazılmaz ve Android'de gösterilmez.
+- Yazar bilgisi RSS sağlayıcısı sunuyorsa gösterilir. Sunulmuyorsa asıl yayıncı adı ve orijinal makale bağlantısı gösterilir.
+- Uygulama kartlarında kaynak yayıncı ve yayın tarihi; haber ayrıntısında kaynak, yazar (varsa), tarih ve orijinal bağlantı görünür.
+- Haberler ve yorumlar için yedi günlük saklama/temizleme tasarımı vardır. RSS iş akışı 15 dakikada bir çalışacak şekilde planlanmıştır; gerçek güncelleme kaynakların ve GitHub Actions/Firebase/Gemini servislerinin erişilebilirliğine bağlıdır.
+
+### Play Console'a göndermeden önce doğrula
+
+1. Yukarıdaki iletişim URL'sini oturum açmadan aç; yayıncı adı ve çalışan e-posta bağlantısı görünmeli.
+2. Uygulama içinden Ayarlar > İletişim ve yayıncı bilgileri bağlantısının açıldığını doğrula.
+3. En az birkaç farklı güncel haberin kaynak adı, orijinal URL'si ve yayın tarihiyle uygulamada göründüğünü doğrula.
+4. GitHub Actions haber işleme çalışmasının Firestore'a gerçek kayıt yazdığını ve boş/tarihsiz akışlarda sahte tarih üretmediğini doğrula.
+5. Haberler ve Dergiler beyanını, geliştirici hesabındaki yasal kişi/kuruluş bilgileriyle birebir eşleştir.
+6. Uygulama kategorisinin ve mağaza açıklamasının gerçek ürün amacını yansıttığını doğrula.
+
+Editoryal ilkeler beyanı zorunlu bir Play Store şartı değildir; EŞİK'in kaynak, AI özeti, güncellik ve düzeltme yaklaşımını kullanıcılara açıklamak için yayımlanmıştır.
