@@ -485,7 +485,10 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 val user = supabase.auth.currentUserOrNull()
                     ?: throw IllegalStateException("Silinecek bir kullanıcı oturumu bulunamadı.")
                 supabase.functions("delete-account") { }
-                supabase.auth.signOut()
+                // The admin endpoint deletes the user before the client signs out.
+                // A remote sign-out may now fail for that deleted account; local data
+                // must still be cleared after the server confirms deletion.
+                runCatching { supabase.auth.signOut() }
                 database.clearAllTables()
                 val prefs = UserPreferencesStore(app)
                 prefs.clearAfterAccountDeletion(database)
