@@ -1,5 +1,6 @@
 package com.esik.app.ui.screens
 
+import io.github.jan.supabase.postgrest.from
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
