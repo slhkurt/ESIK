@@ -58,7 +58,7 @@ The `public-site/` directory is deployed by `.github/workflows/deploy-public-pag
 - `https://slhkurt.github.io/ESIK/contact.html`
 - `https://slhkurt.github.io/ESIK/privacy.html`
 
-Use the contact URL in Play Console only after confirming that it opens publicly and shows the current publisher email.
+If GitHub Pages has not yet been enabled, the in-app fallback points to the existing public repository page at `https://github.com/slhkurt/ESIK/blob/main/contact.html`. Use either URL in Play Console only after confirming that it opens publicly and shows the current publisher email.
 
 ### Backend tests
 
