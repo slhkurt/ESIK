@@ -238,15 +238,30 @@ def firestore_client() -> Any:
     return firestore.client()
 
 def remove_expired(db: Any, now_ms: int) -> int:
+    """Delete expired documents without letting a missing optional index stop ingestion."""
+    from google.api_core.exceptions import FailedPrecondition
+
     removed = 0
     for collection_name in ("news_articles", "events", "news_comments", "reported_comments", "user_reports"):
         for snapshot in db.collection(collection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
             snapshot.reference.delete()
             removed += 1
     for subcollection_name in ("comments", "timeline"):
-        for snapshot in db.collection_group(subcollection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
-            snapshot.reference.delete()
-            removed += 1
+        try:
+            snapshots = db.collection_group(subcollection_name).where(
+                "expiresAtEpochMillis", "<=", now_ms
+            ).stream()
+            for snapshot in snapshots:
+                snapshot.reference.delete()
+                removed += 1
+        except FailedPrecondition:
+            # Firestore collection-group indexes are deployed separately. Keep the
+            # news ingestion pipeline healthy while the index deployment is pending.
+            LOG.warning(
+                "Skipping expired %s cleanup: Firestore collection-group index "
+                "for expiresAtEpochMillis is not deployed yet.",
+                subcollection_name,
+            )
     return removed
 
 def run() -> dict[str, int]:

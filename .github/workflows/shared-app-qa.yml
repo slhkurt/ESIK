@@ -39,7 +39,7 @@ jobs:
       python_test_directory: ESIK
       python_requirements_file: backend/requirements.txt
       python_test_target: backend/test_scraper_logic.py
-      # PR/push runs stay fast and deterministic. Dispatch manually to run the Pixel 7 emulator smoke test.
-      device_matrix_json: ${{ github.event_name == 'workflow_dispatch' && '[{"device":"Pixel 7","profile":"pixel_7","profile_key":"pixel_7_api35","account_no":12,"api":35}]' || '[]' }}
+      # Run one Pixel 7 emulator smoke test on every PR, push and manual dispatch.
+      device_matrix_json: '[{"device":"Pixel 7","profile":"pixel_7","profile_key":"pixel_7_api35","account_no":12,"api":35}]'
     secrets:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

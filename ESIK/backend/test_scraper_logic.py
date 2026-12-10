@@ -120,3 +120,21 @@ def test_timeline_documents_follow_seven_day_retention():
   assert item["storyClusterId"] == story_id
   assert item["expiresAtEpochMillis"] == item["publishedAtEpochMillis"] + RETENTION_MS
   assert item["sourceUrl"].startswith("https://")
+
+def test_missing_collection_group_index_does_not_stop_news_cleanup(monkeypatch):
+ from google.api_core.exceptions import FailedPrecondition
+ from scraper_ai import remove_expired
+
+ class EmptyQuery:
+  def where(self, *args, **kwargs): return self
+  def stream(self): return []
+
+ class MissingIndexQuery(EmptyQuery):
+  def stream(self):
+   raise FailedPrecondition("collection-group index is not deployed")
+
+ class FakeDb:
+  def collection(self, _name): return EmptyQuery()
+  def collection_group(self, _name): return MissingIndexQuery()
+
+ assert remove_expired(FakeDb(), 1_900_000_000_000) == 0
