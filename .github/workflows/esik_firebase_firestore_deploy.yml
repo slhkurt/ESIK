@@ -29,20 +29,20 @@ jobs:
           set -euo pipefail
           test -n "$FIREBASE_SERVICE_ACCOUNT_JSON" || { echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_JSON"; exit 1; }
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
-          python - "$RUNNER_TEMP/firebase-service-account.json" "$FIREBASE_PROJECT_ID" <<'PY'
+          PROJECT_ID="$(python - "$RUNNER_TEMP/firebase-service-account.json" "$FIREBASE_PROJECT_ID" <<'PY'
           import json, sys
           from pathlib import Path
           data = json.loads(Path(sys.argv[1]).read_text())
           if data.get("type") != "service_account":
               raise SystemExit("Secret must contain a Google service-account JSON key.")
-          if data.get("project_id") != sys.argv[2]:
-              raise SystemExit("FIREBASE_PROJECT_ID does not match service-account project_id.")
-          if not data.get("client_email") or not data.get("private_key"):
+          if not data.get("client_email") or not data.get("private_key") or not data.get("project_id"):
               raise SystemExit("Service-account JSON is missing required key fields.")
+          if sys.argv[2] and data["project_id"] != sys.argv[2]:
+              raise SystemExit("FIREBASE_PROJECT_ID does not match service-account project_id.")
           print(data["project_id"])
           PY
-          PROJECT_ID="$(python -c 'import json,os; print(json.load(open(os.environ["KEY_FILE"]))["project_id"])' )"
-          echo "FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-$PROJECT_ID}" >> "$GITHUB_ENV"
+          )"
+          echo "FIREBASE_PROJECT_ID=$PROJECT_ID" >> "$GITHUB_ENV"
           chmod 600 "$RUNNER_TEMP/firebase-service-account.json"
 
       - name: Set up Node.js
