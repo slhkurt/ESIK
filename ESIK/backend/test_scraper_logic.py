@@ -24,11 +24,22 @@ def test_pipeline_requires_gemini_secret(monkeypatch):
  with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
   run()
 
-def test_firestore_client_fails_clearly_without_service_account(monkeypatch):
- from scraper_ai import firestore_client
- monkeypatch.delenv("FIREBASE_SERVICE_ACCOUNT_JSON", raising=False)
- with pytest.raises(RuntimeError, match="FIREBASE_SERVICE_ACCOUNT_JSON"):
-  firestore_client()
+def test_supabase_request_requires_server_credentials(monkeypatch):
+ from scraper_ai import supabase_request
+ monkeypatch.delenv("SUPABASE_URL", raising=False)
+ monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+ with pytest.raises(RuntimeError, match="SUPABASE_URL"):
+  supabase_request("news_articles")
+
+
+def test_supabase_news_row_maps_firestore_contract_to_postgres_columns():
+ from scraper_ai import news_row
+ item = doc()
+ row = news_row(item)
+ assert row["id"] == item["newsId"]
+ assert row["summary_bullets"] == item["summaryBullets"]
+ assert row["published_at_epoch_millis"] == item["publishedAtEpochMillis"]
+ assert "expiresAt" not in row
 
 def test_missing_rss_publication_date_is_not_fabricated():
  from types import SimpleNamespace
