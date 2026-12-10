@@ -61,6 +61,9 @@ android {
         }
         getByName("release") {
             buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"")
+            buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+            buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
