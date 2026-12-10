@@ -22,15 +22,17 @@ import com.esik.app.data.preferences.UserPreferencesStore
 import com.esik.app.data.repository.AssistantReply
 import com.esik.app.data.repository.NewsAssistantRepository
 import com.esik.app.data.repository.RadioRepository
+import com.esik.app.data.remote.RemoteNewsArticle
+import com.esik.app.data.remote.RemoteComment
+import com.esik.app.data.remote.RemoteReport
+import com.esik.app.data.remote.SupabaseClientProvider
+import io.github.jan.supabase.postgrest.query.Order
 import com.esik.app.domain.ArticleEngagement
 import com.esik.app.domain.RecommendationEngine
 import com.esik.app.domain.RecommendedArticle
 import com.esik.app.service.EsikAudioService
 import com.esik.app.worker.NewsRetentionWorker
 import com.esik.app.worker.DailySummaryWorker
-import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,7 +42,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -85,8 +86,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
     private val database = EsikDatabase.getInstance(app)
     private val dao = database.newsDao()
     private val preferencesStore = UserPreferencesStore(app)
-    private val auth: FirebaseAuth? = runCatching { FirebaseAuth.getInstance() }.getOrNull()
-    private val firestore: FirebaseFirestore? = runCatching { FirebaseFirestore.getInstance() }.getOrNull()
+    private val supabase = SupabaseClientProvider.client
     private val radioRepository = RadioRepository(preferencesStore)
     private val recommendationEngine = RecommendationEngine()
     private val tts = NewsTtsManager(app)
@@ -223,39 +223,41 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
             mutableUi.value = mutableUi.value.copy(isRefreshing = true, errorMessage = null, isOffline = !hasNetwork())
             try {
                 dao.deleteSeedArticles()
-                val uid = auth?.currentUser?.uid ?: runCatching { auth?.signInAnonymously()?.await()?.user?.uid }.getOrNull()
+                val uid = supabase.auth.currentUserOrNull()?.id ?: runCatching {
+                    supabase.auth.signInAnonymously()
+                    supabase.auth.currentUserOrNull()?.id
+                }.getOrNull()
                 val documents = withContext(Dispatchers.IO) {
-                    (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection("news_articles")
-                        .whereGreaterThan("expiresAtEpochMillis", System.currentTimeMillis())
-                        .orderBy("expiresAtEpochMillis", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                        .orderBy("publishedAtEpochMillis", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                        .limit(150)
-                        .get().await().documents
+                    supabase.from("news_articles").select {
+                        filter { gt("expires_at_epoch_millis", System.currentTimeMillis()) }
+                        order("expires_at_epoch_millis", Order.DESCENDING)
+                        order("published_at_epoch_millis", Order.DESCENDING)
+                        limit(150)
+                    }.decodeList<RemoteNewsArticle>()
                 }
-                val mapped = documents.mapNotNull { document ->
-                    val data = document.data ?: return@mapNotNull null
-                    val published = (data["publishedAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
-                    val expires = (data["expiresAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
+                val mapped = documents.mapNotNull { data ->
+                    val published = data.publishedAtEpochMillis
+                    val expires = data.expiresAtEpochMillis
                     if (expires <= System.currentTimeMillis() || published > System.currentTimeMillis() || System.currentTimeMillis() - published > 604_800_000L) return@mapNotNull null
-                    val publisher = (data["sourceName"] as? String)?.trim().orEmpty()
-                    val sourceUrl = (data["sourceUrl"] as? String)?.trim().orEmpty()
+                    val publisher = data.sourceName.trim()
+                    val sourceUrl = data.sourceUrl.trim()
                     if (publisher.isBlank() || !(sourceUrl.startsWith("https://") || sourceUrl.startsWith("http://"))) return@mapNotNull null
                     NewsArticleEntity(
-                        id = document.id,
-                        title = data["title"] as? String ?: return@mapNotNull null,
-                        summary = data["summary"] as? String ?: "",
-                        category = data["category"] as? String ?: "Gündem",
-                        imageUrl = data["imageUrl"] as? String,
+                        id = data.id,
+                        title = data.title,
+                        summary = data.summary,
+                        category = data.category,
+                        imageUrl = data.imageUrl,
                         sourceName = publisher,
-                        authorName = data["authorName"] as? String ?: "",
+                        authorName = data.authorName,
                         sourceUrl = sourceUrl,
-                        sourceComparisonNote = data["sourceComparisonNote"] as? String ?: "",
-                        verifiedSourceCount = (data["verifiedSourceCount"] as? Number)?.toInt() ?: 0,
-                        storyClusterId = data["storyClusterId"] as? String ?: document.id,
-                        countryCode = data["countryCode"] as? String ?: "",
-                        country = data["country"] as? String ?: "Küresel",
-                        region = data["region"] as? String ?: "",
-                        city = data["city"] as? String ?: "",
+                        sourceComparisonNote = data.sourceComparisonNote,
+                        verifiedSourceCount = data.verifiedSourceCount,
+                        storyClusterId = data.storyClusterId.ifBlank { data.id },
+                        countryCode = data.countryCode,
+                        country = data.country,
+                        region = data.region,
+                        city = data.city,
                         publishedAtEpochMillis = published,
                         expiresAtEpochMillis = expires
                     )
@@ -292,8 +294,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 assistantMessages = mutableUi.value.assistantMessages + userMessage,
                 assistantLoading = true
             )
-            val user = auth?.currentUser ?: runCatching { auth?.signInAnonymously()?.await()?.user }.getOrNull()
-            val token = runCatching { user?.getIdToken(false)?.await()?.token }.getOrNull()
+            val token = runCatching { supabase.auth.currentAccessTokenOrNull() }.getOrNull()
             val repository = NewsAssistantRepository(
                 dao,
                 com.esik.app.BuildConfig.GEMINI_PROXY_URL.takeIf { it.isNotBlank() },
@@ -349,8 +350,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
         if (Regex("(.)\\1{7,}").containsMatchIn(normalized) || normalized.split(' ').groupingBy { it }.eachCount().values.any { it >= 8 }) {
             return Result.failure(IllegalArgumentException("Yorum spam olarak değerlendirildi."))
         }
-        val user = auth?.currentUser ?: return Result.failure(IllegalStateException("Yorum yapmak için giriş yapmalısın."))
-        val database = firestore ?: return Result.failure(IllegalStateException("Firebase yapılandırılmadı."))
+        val user = supabase.auth.currentUserOrNull() ?: return Result.failure(IllegalStateException("Yorum yapmak için giriş yapmalısın."))
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             val comment = CommentModel(
@@ -363,18 +363,17 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 now + 604_800_000L
             )
             val result = runCatching {
-                database.collection("news_comments").document(comment.id).set(
-                    mapOf(
-                        "id" to comment.id,
-                        "newsId" to articleId,
-                        "authorId" to user.uid,
-                        "authorDisplayName" to comment.authorDisplayName,
-                        "body" to text,
-                        "publishedAtEpochMillis" to now,
-                        "expiresAtEpochMillis" to comment.expiresAtEpochMillis,
-                        "expiresAt" to Timestamp(java.util.Date(comment.expiresAtEpochMillis))
+                supabase.from("news_comments").insert(
+                    RemoteComment(
+                        id = comment.id,
+                        newsId = articleId,
+                        authorId = user.id,
+                        authorDisplayName = comment.authorDisplayName,
+                        body = text,
+                        publishedAtEpochMillis = now,
+                        expiresAtEpochMillis = comment.expiresAtEpochMillis
                     )
-                ).await()
+                )
                 dao.upsertComments(listOf(comment))
                 recordComment(articleId)
             }
@@ -393,19 +392,17 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
             runCatching {
                 val now = System.currentTimeMillis()
                 val expiresAt = now + 604_800_000L
-                val user = auth?.currentUser ?: throw IllegalStateException("Bildirim göndermek için oturum açmalısın.")
-                val collection = if (type == "comment") "reported_comments" else "user_reports"
-                (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection(collection).add(
-                    mapOf(
-                        "type" to type,
-                        "targetId" to targetId,
-                        "reason" to reason,
-                        "reporterUid" to user.uid,
-                        "createdAtEpochMillis" to now,
-                        "expiresAtEpochMillis" to expiresAt,
-                        "expiresAt" to Timestamp(java.util.Date(expiresAt))
+                val user = supabase.auth.currentUserOrNull() ?: throw IllegalStateException("Bildirim göndermek için oturum açmalısın.")
+                supabase.from("user_reports").insert(
+                    RemoteReport(
+                        type = type,
+                        targetId = targetId,
+                        reason = reason,
+                        reporterUid = user.id,
+                        createdAtEpochMillis = now,
+                        expiresAtEpochMillis = expiresAt
                     )
-                ).await()
+                )
             }.onSuccess { mutableUi.value = mutableUi.value.copy(snackbarMessage = "Bildirimin alındı. Teşekkür ederiz.") }
                 .onFailure { mutableUi.value = mutableUi.value.copy(snackbarMessage = "Bildirim gönderilemedi. Daha sonra tekrar dene.") }
         }
@@ -482,26 +479,10 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             mutableUi.value = mutableUi.value.copy(pendingDeletion = true)
             try {
-                val authInstance = auth ?: throw IllegalStateException("Firebase yapılandırılmadı. Hesap silme için Firebase bağlantısı gerekli.")
-                val firestoreInstance = firestore ?: throw IllegalStateException("Firebase Firestore yapılandırılmadı.")
-                val user = authInstance.currentUser ?: throw IllegalStateException("Silinecek bir kullanıcı oturumu bulunamadı.")
-                val uid = user.uid
-                val ownedQueries = listOf(
-                    "news_comments" to "authorId",
-                    "reported_comments" to "reporterUid",
-                    "user_reports" to "reporterUid",
-                    "user_preferences" to "uid",
-                    "chat_messages" to "userId"
-                )
-                ownedQueries.forEach { (collection, ownerField) ->
-                    val snapshot = firestoreInstance.collection(collection).whereEqualTo(ownerField, uid).get().await()
-                    snapshot.documents.chunked(400).forEach { batchDocuments ->
-                        val batch = firestoreInstance.batch()
-                        batchDocuments.forEach { document -> batch.delete(document.reference) }
-                        batch.commit().await()
-                    }
-                }
-                user.delete().await()
+                val user = supabase.auth.currentUserOrNull()
+                    ?: throw IllegalStateException("Silinecek bir kullanıcı oturumu bulunamadı.")
+                supabase.functions.invoke("delete-account")
+                supabase.auth.signOut()
                 database.clearAllTables()
                 val prefs = UserPreferencesStore(app)
                 prefs.clearAfterAccountDeletion(database)
