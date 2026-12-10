@@ -4,12 +4,12 @@ on:
     - cron: "*/15 * * * *"
   workflow_dispatch:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
     paths:
       - "ESIK/backend/**"
       - ".github/workflows/esik_fetch_news.yml"
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "ESIK/backend/**"
       - ".github/workflows/esik_fetch_news.yml"
@@ -51,6 +51,19 @@ jobs:
           cache-dependency-path: ESIK/backend/requirements.txt
       - name: Install dependencies
         run: python -m pip install --upgrade pip && python -m pip install -r ESIK/backend/requirements.txt
+      - name: Validate required news pipeline secrets
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$GEMINI_API_KEY" ]] || missing+=("GEMINI_API_KEY")
+          [[ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ]] || missing+=("FIREBASE_SERVICE_ACCOUNT_JSON")
+          if (( ${#missing[@]} > 0 )); then
+            printf '::error::Missing GitHub Actions secrets: %s\n' "${missing[*]}"
+            exit 1
+          fi
       - name: Fetch, summarize and persist news
         working-directory: ESIK/backend
         env:

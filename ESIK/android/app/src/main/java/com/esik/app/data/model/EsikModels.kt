@@ -1,5 +1,6 @@
 package com.esik.app.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -13,6 +14,7 @@ data class NewsArticleEntity(
     val category: String,
     val imageUrl: String?,
     val sourceName: String,
+    @ColumnInfo(defaultValue = "''") val authorName: String = "",
     val sourceUrl: String,
     val sourceComparisonNote: String,
     val verifiedSourceCount: Int,

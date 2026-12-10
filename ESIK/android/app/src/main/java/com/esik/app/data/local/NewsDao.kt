@@ -54,6 +54,9 @@ interface NewsDao {
     @Query("UPDATE news_articles SET readCount = readCount + 1, lastReadAtEpochMillis = :readAtEpochMillis WHERE id = :articleId")
     suspend fun updateReadMetrics(articleId: String, readAtEpochMillis: Long)
 
+    @Query("DELETE FROM news_articles WHERE isSeedData = 1")
+    suspend fun deleteSeedArticles(): Int
+
     @Query("DELETE FROM news_articles WHERE expiresAtEpochMillis <= :nowMillis")
     suspend fun deleteExpiredArticles(nowMillis: Long): Int
 

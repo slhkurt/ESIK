@@ -41,3 +41,33 @@ gcloud functions deploy gemini-proxy \
 ```
 
 HTTP endpoint herkese açık tetikleyici olarak dağıtılır; uygulama her istekte Firebase ID token gönderir ve proxy token'ı sunucu tarafında doğrular. Secret Manager anahtarını hiçbir zaman istemciye veya Git deposuna koymayın. Dağıtım sonrası HTTPS URL'sini Android Gradle özelliği `esikGeminiProxyUrl` olarak verin. Bu komut gerçek Google Cloud dağıtımı yapmaz; yalnızca tekrarlanabilir dağıtım yönergesidir.
+
+
+## Google Play News & Magazine policy readiness
+
+- Android no longer inserts fictional offline sample stories into the public news feed. Previously cached sample rows are removed at startup and before refresh.
+- RSS items without a verifiable publication/update timestamp are rejected; ingestion time is never substituted as a publication date.
+- Empty article bodies, missing publisher names, invalid source URLs, expired items and future-dated records are rejected.
+- Each public article carries its original publisher, source URL, publication timestamp and author name when the RSS publisher supplies one. The Android detail screen displays the publication date, publisher and available byline.
+- The current-events feed uses a seven-day retention window, stricter than the Play policy's 30-day maximum for current news. The RSS pipeline is scheduled every 15 minutes, subject to enabled GitHub Actions and configured secrets.
+
+### Public publisher information pages
+
+The `public-site/` directory is deployed by `.github/workflows/deploy-public-pages.yml`. In repository Settings > Pages, choose **GitHub Actions** as the build and deployment source. Then open Actions > Deploy EŞİK public information pages > Run workflow. After a successful deployment, verify:
+
+- `https://slhkurt.github.io/ESIK/contact.html`
+- `https://slhkurt.github.io/ESIK/privacy.html`
+
+If GitHub Pages has not yet been enabled, the in-app fallback points to the existing public repository page at `https://github.com/slhkurt/ESIK/blob/main/contact.html`. Use either URL in Play Console only after confirming that it opens publicly and shows the current publisher email.
+
+### Backend tests
+
+Run from `ESIK/backend/`:
+
+```bash
+python -m pip install -r requirements.txt
+python -m py_compile scraper_ai.py
+python -m pytest -q
+```
+
+Do not publish a new Android App Bundle until Android/backend CI passes, public pages are verified, and the live RSS-to-Firestore pipeline is confirmed.

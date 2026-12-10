@@ -169,7 +169,9 @@ fun NewsDetailScreen(
                     item {
                         Text(current.category.uppercase(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                         Text(current.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = MaterialTheme.typography.headlineMedium.fontSize * fontScale))
-                        Text("EŞİK · " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale("tr", "TR")).format(java.util.Date(current.publishedAtEpochMillis)), style = MaterialTheme.typography.labelSmall)
+                        Text("Yayınlanma / güncelleme: " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale("tr", "TR")).format(java.util.Date(current.publishedAtEpochMillis)), style = MaterialTheme.typography.labelSmall)
+                        Text("Yayıncı: " + current.sourceName, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        if (current.authorName.isNotBlank()) Text("Yazar: " + current.authorName, style = MaterialTheme.typography.labelSmall)
                         if (current.isSeedData) Text("ÖRNEK İÇERİK — doğrulanmış güncel haber değildir.", color = MaterialTheme.colorScheme.error)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { fontScale = (fontScale - 0.1f).coerceAtLeast(0.8f) }) { Text("A−") }

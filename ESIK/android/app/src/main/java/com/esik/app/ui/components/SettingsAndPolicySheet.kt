@@ -77,10 +77,13 @@ fun SettingsAndPolicySheet(state: EsikUiState, viewModel: EsikViewModel, onDismi
             Text("Künye, Kaynak Politikası ve İletişim", style = MaterialTheme.typography.titleMedium)
             Text("EŞİK kamuya açık RSS akışlarını ve kaynak bağlantılarını kullanır; yapay zekâ haber başlıkları ve özetleri üzerinden tarafsız özet oluşturur. AI özetleri kaynak haberin yerine geçmez. Uygulama sağlık, tıbbi, hukuki veya yatırım/finansal tavsiye vermez.", style = MaterialTheme.typography.bodySmall)
             Text("Geliştirici iletişim: salih.kurt.1511@gmail.com", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://slhkurt.github.io/ESIK/contact.html"))) }) {
+                Text("İletişim ve yayıncı bilgileri")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK"))) }) { Text("Kaynak kodu") }
-                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/PRIVACY.md"))) }) { Text("Gizlilik") }
-                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/TERMS.md"))) }) { Text("Koşullar") }
+                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://slhkurt.github.io/ESIK/privacy.html"))) }) { Text("Gizlilik") }
+                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://slhkurt.github.io/ESIK/editorial-policy.html"))) }) { Text("Editoryal ilkeler") }
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/ACCOUNT_DELETION.md"))) }) { Text("Hesap silme talebi") }
             }
             Text("Anonim hesap kimliği: ${firebaseUid ?: "Hazırlanıyor"}", style = MaterialTheme.typography.bodySmall)
