@@ -54,7 +54,6 @@ jobs:
         working-directory: .
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
-          FIREBASE_PROJECT_ID: ${{ env.FIREBASE_PROJECT_ID }}
         shell: bash
         run: |
           set -euo pipefail
