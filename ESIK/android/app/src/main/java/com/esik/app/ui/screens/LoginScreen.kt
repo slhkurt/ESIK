@@ -1,5 +1,6 @@
 package com.esik.app.ui.screens
 
+import io.github.jan.supabase.auth.auth
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
