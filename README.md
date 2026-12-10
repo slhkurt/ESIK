@@ -21,7 +21,8 @@ Firebase Authentication, Firestore, Firebase Messaging ve Google Services Gradle
 
 ## GitHub Actions secrets
 - GEMINI_API_KEY: haber özetleme için Google Gemini anahtarı.
-- SUPABASE_SERVICE_ROLE_KEY: yalnızca haber pipeline'ının sunucu tarafı yazma anahtarı.
+- SUPABASE_SERVICE_ROLE_KEY: yalnızca Eşik haber pipeline'ının sunucu tarafı yazma anahtarı.
+- QA_SUPABASE_SERVICE_ROLE_KEY: isteğe bağlı; merkezi QA_TEST_MANAGER Supabase projesine raporlama için kullanılır. Eşik projesinin anahtarıyla karıştırılmamalıdır.
 - ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD: imzalı Android App Bundle üretimi.
 - GOOGLE_WEB_CLIENT_ID: Google native sign-in için Google Cloud Web OAuth Client ID.
 
