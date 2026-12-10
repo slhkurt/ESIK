@@ -70,6 +70,11 @@ fun LoginScreen(onFinished: () -> Unit) {
                             this.email = email.trim()
                             this.password = password
                         }
+                    } else if (auth.currentUserOrNull()?.isAnonymous == true) {
+                        auth.updateUser {
+                            this.email = email.trim()
+                            this.password = password
+                        }
                     } else {
                         auth.signUpWith(Email) {
                             this.email = email.trim()
@@ -104,9 +109,13 @@ fun LoginScreen(onFinished: () -> Unit) {
                             throw IllegalStateException("Google kimlik bilgisi alınamadı.")
                         }
                         val googleToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                        auth.signInWith(IDToken) {
-                            idToken = googleToken
-                            provider = Google
+                        if (auth.currentUserOrNull()?.isAnonymous == true) {
+                            auth.linkIdentityWithIdToken(provider = Google, idToken = googleToken)
+                        } else {
+                            auth.signInWith(IDToken) {
+                                idToken = googleToken
+                                provider = Google
+                            }
                         }
                     }.onSuccess { onFinished() }.onFailure { error = authMessage(it) }
                     busy = false
