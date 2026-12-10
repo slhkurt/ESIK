@@ -221,8 +221,8 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshNews() {
         viewModelScope.launch {
             mutableUi.value = mutableUi.value.copy(isRefreshing = true, errorMessage = null, isOffline = !hasNetwork())
-            dao.deleteSeedArticles()
             try {
+                dao.deleteSeedArticles()
                 val uid = auth?.currentUser?.uid ?: runCatching { auth?.signInAnonymously()?.await()?.user?.uid }.getOrNull()
                 val documents = withContext(Dispatchers.IO) {
                     (firestore ?: throw IllegalStateException("Firebase yapılandırılmadı.")).collection("news_articles")
