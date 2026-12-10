@@ -29,7 +29,8 @@ data class RemoteNewsArticle(
 data class RemoteComment(
     val id: String,
     @SerialName("news_id") val newsId: String,
-    @SerialName("author_id") val authorId: String,
+    @SerialName("author_id") val authorId: String? = null,
+    @SerialName("legacy_author_id") val legacyAuthorId: String? = null,
     @SerialName("author_display_name") val authorDisplayName: String,
     val body: String,
     @SerialName("published_at_epoch_millis") val publishedAtEpochMillis: Long,
@@ -43,5 +44,17 @@ data class RemoteReport(
     val reason: String,
     @SerialName("reporter_uid") val reporterUid: String,
     @SerialName("created_at_epoch_millis") val createdAtEpochMillis: Long,
+    @SerialName("expires_at_epoch_millis") val expiresAtEpochMillis: Long
+)
+
+@Serializable
+data class RemoteTimelineEvent(
+    val id: String,
+    @SerialName("story_cluster_id") val storyClusterId: String,
+    val title: String,
+    val description: String = "",
+    @SerialName("source_name") val sourceName: String,
+    @SerialName("source_url") val sourceUrl: String,
+    @SerialName("published_at_epoch_millis") val publishedAtEpochMillis: Long,
     @SerialName("expires_at_epoch_millis") val expiresAtEpochMillis: Long
 )
