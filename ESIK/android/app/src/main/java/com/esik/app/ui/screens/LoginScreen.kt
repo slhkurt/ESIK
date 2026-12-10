@@ -30,7 +30,7 @@ import com.esik.app.ui.components.EsikLogoMark
 import com.esik.app.BuildConfig
 import com.esik.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.auth.providers.IDToken
+import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
 import androidx.credentials.CredentialManager
