@@ -53,7 +53,7 @@ HTTP endpoint herkese açık tetikleyici olarak dağıtılır; uygulama her iste
 
 ### Public publisher information pages
 
-The `public-site/` directory is deployed by `.github/workflows/deploy-public-pages.yml`. In repository Settings > Pages, choose **GitHub Actions** as the build and deployment source. After a successful deployment, verify:
+The `public-site/` directory is deployed by `.github/workflows/deploy-public-pages.yml`. In repository Settings > Pages, choose **GitHub Actions** as the build and deployment source. Then open Actions > Deploy EŞİK public information pages > Run workflow. After a successful deployment, verify:
 
 - `https://slhkurt.github.io/ESIK/contact.html`
 - `https://slhkurt.github.io/ESIK/privacy.html`
