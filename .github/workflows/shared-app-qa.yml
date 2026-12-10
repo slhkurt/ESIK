@@ -2,7 +2,7 @@ name: EŞİK — Shared App QA
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**", "fix/**"]
     paths:
       - "ESIK/android/**"
       - "ESIK/backend/**"
