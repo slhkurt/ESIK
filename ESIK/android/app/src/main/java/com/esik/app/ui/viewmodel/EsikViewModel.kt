@@ -237,15 +237,18 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                     val published = (data["publishedAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
                     val expires = (data["expiresAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
                     if (expires <= System.currentTimeMillis() || published > System.currentTimeMillis() || System.currentTimeMillis() - published > 604_800_000L) return@mapNotNull null
+                    val publisher = (data["sourceName"] as? String)?.trim().orEmpty()
+                    val sourceUrl = (data["sourceUrl"] as? String)?.trim().orEmpty()
+                    if (publisher.isBlank() || !(sourceUrl.startsWith("https://") || sourceUrl.startsWith("http://"))) return@mapNotNull null
                     NewsArticleEntity(
                         id = document.id,
                         title = data["title"] as? String ?: return@mapNotNull null,
                         summary = data["summary"] as? String ?: "",
                         category = data["category"] as? String ?: "Gündem",
                         imageUrl = data["imageUrl"] as? String,
-                        sourceName = data["sourceName"] as? String ?: return@mapNotNull null,
+                        sourceName = publisher,
                         authorName = data["authorName"] as? String ?: "",
-                        sourceUrl = data["sourceUrl"] as? String ?: return@mapNotNull null,
+                        sourceUrl = sourceUrl,
                         sourceComparisonNote = data["sourceComparisonNote"] as? String ?: "",
                         verifiedSourceCount = (data["verifiedSourceCount"] as? Number)?.toInt() ?: 0,
                         storyClusterId = data["storyClusterId"] as? String ?: document.id,
