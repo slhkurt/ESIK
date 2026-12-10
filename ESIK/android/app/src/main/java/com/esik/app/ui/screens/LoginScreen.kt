@@ -27,10 +27,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.esik.app.ui.components.EsikLogoMark
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.GoogleAuthProvider
+import com.esik.app.BuildConfig
+import com.esik.app.data.remote.SupabaseClientProvider
+import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.providers.IDToken
+import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -41,7 +43,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 fun LoginScreen(onFinished: () -> Unit) {
     val context = LocalContext.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
+    val auth = remember { SupabaseClientProvider.client.auth }
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(0) }
     var email by remember { mutableStateOf("") }
@@ -63,9 +65,17 @@ fun LoginScreen(onFinished: () -> Unit) {
                 busy = true
                 error = null
                 runCatching {
-                    val firebaseAuth = auth ?: throw IllegalStateException("Firebase yapılandırılmadı. google-services.json dosyasını eklemelisin.")
-                    if (tab == 0) firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await()
-                    else firebaseAuth.createUserWithEmailAndPassword(email.trim(), password).await()
+                    if (tab == 0) {
+                        auth.signInWith(Email) {
+                            this.email = email.trim()
+                            this.password = password
+                        }
+                    } else {
+                        auth.signUpWith(Email) {
+                            this.email = email.trim()
+                            this.password = password
+                        }
+                    }
                 }.onSuccess { onFinished() }.onFailure { error = authMessage(it) }
                 busy = false
             }
@@ -73,9 +83,9 @@ fun LoginScreen(onFinished: () -> Unit) {
             Text(if (tab == 0) "E-posta ile giriş yap" else "Hesap oluştur")
         }
         OutlinedButton(onClick = {
-            val clientIdResource = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-            if (clientIdResource == 0) {
-                error = "Google girişi için Firebase google-services.json yapılandırması gerekli."
+            val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+            if (webClientId.isBlank()) {
+                error = "Google girişi henüz yapılandırılmadı. Google Web Client ID gerekli."
             } else {
                 scope.launch {
                     busy = true
@@ -83,7 +93,7 @@ fun LoginScreen(onFinished: () -> Unit) {
                     runCatching {
                         val googleOption = GetGoogleIdOption.Builder()
                             .setFilterByAuthorizedAccounts(false)
-                            .setServerClientId(context.getString(clientIdResource))
+                            .setServerClientId(webClientId)
                             .setAutoSelectEnabled(false)
                             .build()
                         val request = GetCredentialRequest.Builder()
@@ -94,8 +104,10 @@ fun LoginScreen(onFinished: () -> Unit) {
                             throw IllegalStateException("Google kimlik bilgisi alınamadı.")
                         }
                         val googleToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                        (auth ?: throw IllegalStateException("Firebase yapılandırılmadı."))
-                            .signInWithCredential(GoogleAuthProvider.getCredential(googleToken, null)).await()
+                        auth.signInWith(IDToken) {
+                            idToken = googleToken
+                            provider = Google
+                        }
                     }.onSuccess { onFinished() }.onFailure { error = authMessage(it) }
                     busy = false
                 }
@@ -104,7 +116,7 @@ fun LoginScreen(onFinished: () -> Unit) {
         TextButton(onClick = {
             scope.launch {
                 busy = true
-                runCatching { (auth ?: throw IllegalStateException("Firebase yapılandırılmadı. google-services.json dosyasını eklemelisin.")).signInAnonymously().await() }
+                runCatching { auth.signInAnonymously() }
                     .onSuccess { onFinished() }.onFailure { error = authMessage(it) }
                 busy = false
             }
