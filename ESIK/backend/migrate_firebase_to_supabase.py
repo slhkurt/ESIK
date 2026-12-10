@@ -58,6 +58,17 @@ def firebase_uid_map(firebase_auth, supabase_users):
 def valid_url(value):
     return isinstance(value, str) and value.startswith(("https://", "http://"))
 
+def json_safe(value):
+    if isinstance(value, dict):
+        return {str(key): json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(item) for item in value]
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
 def main():
     if not SUPABASE_URL or not SERVICE_KEY:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.")
@@ -98,6 +109,7 @@ def main():
         })
     supabase_upsert("news_articles", news_rows, "id")
     counts["news"] = len(news_rows)
+    imported_news_ids = {row["id"] for row in news_rows}
 
     for snap in fs.collection("events").stream():
         data = snap.to_dict() or {}
@@ -144,7 +156,7 @@ def main():
             "body": data.get("body") or "", "published_at_epoch_millis": published,
             "expires_at_epoch_millis": expires,
         })
-    comments = [row for row in comments if row["news_id"] and 3 <= len(row["body"]) <= 1000]
+    comments = [row for row in comments if row["news_id"] in imported_news_ids and 3 <= len(row["body"]) <= 1000]
     supabase_upsert("news_comments", comments, "id")
     counts["comments"] = len(comments)
 
@@ -168,7 +180,7 @@ def main():
     counts["reports"] = len(reports)
 
     for snap in fs.collection("user_preferences").stream():
-        preferences = snap.to_dict() or {}
+        preferences = json_safe(snap.to_dict() or {})
         supabase_uid = uid_map.get(snap.id)
         if supabase_uid:
             supabase_upsert("user_preferences", [{
