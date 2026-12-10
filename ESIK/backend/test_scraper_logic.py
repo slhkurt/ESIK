@@ -32,7 +32,7 @@ def test_supabase_request_requires_server_credentials(monkeypatch):
   supabase_request("news_articles")
 
 
-def test_supabase_news_row_maps_firestore_contract_to_postgres_columns():
+def test_supabase_news_row_maps_backend_contract_to_postgres_columns():
  from scraper_ai import news_row
  item = doc()
  row = news_row(item)
@@ -83,7 +83,7 @@ def test_story_cluster_is_stable():
  assert cluster_id("Başlık",1_800_000_000_000)==cluster_id("Başlık",1_800_000_000_000)
 
 
-def test_build_news_document_matches_android_firestore_contract():
+def test_build_news_document_matches_android_postgres_contract():
  group = [
   {"title":"Eski başlık","sourceName":"Kaynak A","authorName":"Yazar A","sourceUrl":"https://example.org/a","publishedAtEpochMillis":1_800_000_000_000,
    "location":{"scope":"COUNTRY","countryCode":"TR","country":"Türkiye","region":"İstanbul","city":""}},
