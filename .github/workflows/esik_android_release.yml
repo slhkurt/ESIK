@@ -41,11 +41,11 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         shell: bash
         run: |
           set -euo pipefail
-          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_SERVICES_JSON; do
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_WEB_CLIENT_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing GitHub Actions secret: ${name}"
               exit 1
@@ -72,14 +72,12 @@ jobs:
           gradle-version: "8.13"
           cache-provider: basic
 
-      - name: Restore private Firebase config and signing key
+      - name: Restore signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s' "$GOOGLE_SERVICES_JSON" > ESIK/android/app/google-services.json
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/esik-upload.jks"
           chmod 600 "$RUNNER_TEMP/esik-upload.jks"
 
@@ -90,13 +88,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         shell: bash
         run: |
           set -euo pipefail
           gradle clean testReleaseUnitTest lintRelease bundleRelease \
             -PesikVersionCode="$RELEASE_VERSION_CODE" \
             -PesikVersionName="$RELEASE_VERSION_NAME" \
-            -PesikGeminiProxyUrl="" \
+            -PesikGoogleWebClientId="$GOOGLE_WEB_CLIENT_ID" \
             --warning-mode all
 
       - name: Upload signed AAB
