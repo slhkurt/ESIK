@@ -88,9 +88,9 @@ fun SettingsAndPolicySheet(state: EsikUiState, viewModel: EsikViewModel, onDismi
             }
             Text("Supabase kullanıcı kimliği: ${supabaseUid ?: "Hazırlanıyor"}", style = MaterialTheme.typography.bodySmall)
             TextButton(
-                enabled = !firebaseUid.isNullOrBlank(),
+                enabled = !supabaseUid.isNullOrBlank(),
                 onClick = {
-                    firebaseUid?.let { uid ->
+                    supabaseUid?.let { uid ->
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(ClipData.newPlainText("EŞİK Supabase kullanıcı kimliği", uid))
                         Toast.makeText(context, "Hesap kimliği kopyalandı.", Toast.LENGTH_SHORT).show()
