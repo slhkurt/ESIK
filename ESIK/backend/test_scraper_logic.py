@@ -94,6 +94,10 @@ def test_build_news_document_matches_android_postgres_contract():
             "category":"Gündem","sourceComparisonNote":"İki kaynak aynı olayı doğruluyor."}
  document = build_news_document(group, summary, 1_800_000_200_000)
  validate_document(document, 1_800_000_200_000)
+ timeline_story_id, event_document, timeline = build_timeline_documents(group, summary)
+ assert timeline_story_id == document["storyClusterId"]
+ assert event_document["storyClusterId"] == document["storyClusterId"]
+ assert all(item["storyClusterId"] == document["storyClusterId"] for item in timeline)
  assert document["summary"] == "• Birinci bilgi\n• İkinci bilgi\n• Üçüncü bilgi"
  assert document["countryCode"] == "TR"
  assert document["country"] == "Türkiye"
