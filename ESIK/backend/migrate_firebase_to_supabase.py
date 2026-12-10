@@ -84,7 +84,7 @@ def main():
     uid_map = firebase_uid_map(auth, supabase_users)
 
     counts = {"users_mapped": sum(1 for value in uid_map.values() if value), "news": 0,
-              "events": 0, "timeline": 0, "comments": 0, "reports": 0, "preferences": 0, "chat": 0}
+              "events": 0, "timeline": 0, "comments": 0, "reports": 0, "preferences": 0, "chat": 0, "event_comments": 0}
 
     news_rows = []
     for snap in fs.collection("news_articles").stream():
@@ -111,6 +111,7 @@ def main():
     counts["news"] = len(news_rows)
     imported_news_ids = {row["id"] for row in news_rows}
 
+    legacy_event_comments = []
     for snap in fs.collection("events").stream():
         data = snap.to_dict() or {}
         story_id = data.get("storyClusterId") or snap.id
@@ -140,6 +141,21 @@ def main():
             })
         supabase_upsert("event_timeline", timeline_rows, "id")
         counts["timeline"] += len(timeline_rows)
+        for item in snap.reference.collection("comments").stream():
+            row = item.to_dict() or {}
+            created = millis(row.get("publishedAtEpochMillis"), now)
+            expires = millis(row.get("expiresAtEpochMillis"), created + RETENTION_MS)
+            if expires <= now:
+                continue
+            legacy_event_comments.append({
+                "id": f"{story_id}:{item.id}",
+                "story_cluster_id": story_id,
+                "firebase_uid": str(row.get("authorId") or "") or None,
+                "payload": json_safe(row),
+                "expires_at_epoch_millis": expires,
+            })
+    supabase_upsert("legacy_event_comments", legacy_event_comments, "id")
+    counts["event_comments"] = len(legacy_event_comments)
 
     comments = []
     for snap in fs.collection("news_comments").stream():
