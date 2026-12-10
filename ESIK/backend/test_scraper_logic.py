@@ -1,6 +1,6 @@
 from datetime import datetime,timezone
 import pytest
-from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,published_ms,author_name,collect_entries,cluster_id,build_news_document,build_timeline_documents,validate_document
+from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,published_ms,author_name,collect_entries,cluster_id,build_news_document,build_timeline_documents,validate_document,run
 
 def doc():
  pub=1_800_000_000_000; exp=pub+RETENTION_MS
@@ -17,6 +17,12 @@ def test_lifecycle_exactly_seven_days():
 
 def test_negative_publish_time_rejected():
  with pytest.raises(ValueError): expiry_epoch_millis(-1)
+
+def test_pipeline_requires_gemini_secret(monkeypatch):
+ from scraper_ai import run
+ monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+ with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
+  run()
 
 def test_firestore_client_fails_clearly_without_service_account(monkeypatch):
  from scraper_ai import firestore_client
