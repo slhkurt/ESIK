@@ -268,7 +268,7 @@ def supabase_upsert(table: str, rows: list[dict[str, Any]], conflict: str) -> No
 
 def remove_expired(now_ms: int) -> int:
     removed = 0
-    for table in ("news_articles", "events", "event_timeline", "news_comments", "user_reports"):
+    for table in ("news_articles", "events", "event_timeline", "news_comments", "user_reports", "legacy_event_comments"):
         deleted = supabase_request(
             table, method="DELETE", filters=f"expires_at_epoch_millis=lte.{now_ms}",
             prefer="return=representation"
