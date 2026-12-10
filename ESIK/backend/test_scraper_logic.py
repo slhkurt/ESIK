@@ -1,12 +1,12 @@
 from datetime import datetime,timezone
 import pytest
-from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,cluster_id,build_news_document,build_timeline_documents,validate_document
+from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,published_ms,cluster_id,build_news_document,build_timeline_documents,validate_document
 
 def doc():
  pub=1_800_000_000_000; exp=pub+RETENTION_MS
  return {"newsId":"abc","title":"Örnek","summary":"• A\n• B\n• C","summaryBullets":["A","B","C"],"category":"Dünya",
  "countryCode":"TR","country":"Türkiye","region":"İstanbul","city":"İstanbul","verifiedSourceCount":2,"sourceComparisonNote":"İki kaynak",
- "storyClusterId":"cluster","sourceName":"Kaynak","sourceUrl":"https://example.org/a",
+ "storyClusterId":"cluster","sourceName":"Kaynak","authorName":"","sourceUrl":"https://example.org/a",
  "publishedAtEpochMillis":pub,"expiresAtEpochMillis":exp,
  "expiresAt":datetime.fromtimestamp(exp/1000,tz=timezone.utc)}
 
@@ -17,6 +17,10 @@ def test_lifecycle_exactly_seven_days():
 
 def test_negative_publish_time_rejected():
  with pytest.raises(ValueError): expiry_epoch_millis(-1)
+
+def test_missing_rss_publication_date_is_not_fabricated():
+ from types import SimpleNamespace
+ assert published_ms(SimpleNamespace(published_parsed=None, updated_parsed=None)) == 0
 
 def test_valid_json_document_schema():
  validate_document(doc())
@@ -44,9 +48,9 @@ def test_story_cluster_is_stable():
 
 def test_build_news_document_matches_android_firestore_contract():
  group = [
-  {"title":"Eski başlık","sourceName":"Kaynak A","sourceUrl":"https://example.org/a","publishedAtEpochMillis":1_800_000_000_000,
+  {"title":"Eski başlık","sourceName":"Kaynak A","authorName":"Yazar A","sourceUrl":"https://example.org/a","publishedAtEpochMillis":1_800_000_000_000,
    "location":{"scope":"COUNTRY","countryCode":"TR","country":"Türkiye","region":"İstanbul","city":""}},
-  {"title":"Yeni başlık","sourceName":"Kaynak B","sourceUrl":"https://example.org/b","publishedAtEpochMillis":1_800_000_100_000,
+  {"title":"Yeni başlık","sourceName":"Kaynak B","authorName":"Yazar B","sourceUrl":"https://example.org/b","publishedAtEpochMillis":1_800_000_100_000,
    "location":{"scope":"COUNTRY","countryCode":"TR","country":"Türkiye","region":"İstanbul","city":""}},
  ]
  summary = {"title":"Birleştirilmiş haber","summaryBullets":["Birinci bilgi","İkinci bilgi","Üçüncü bilgi"],
@@ -59,11 +63,22 @@ def test_build_news_document_matches_android_firestore_contract():
  assert document["region"] == "İstanbul"
  assert document["city"] == ""
  assert document["sourceName"] == "Kaynak B"
+ assert document["authorName"] == "Yazar B"
  assert document["sourceUrl"] == "https://example.org/b"
  assert document["verifiedSourceCount"] == 2
- assert document["publishedAtEpochMillis"] == 1_800_000_000_000
+ assert document["publishedAtEpochMillis"] == 1_800_000_100_000
  assert document["expiresAtEpochMillis"] == 1_800_000_000_000 + RETENTION_MS
 
+
+def test_document_rejects_missing_publisher_or_invalid_source_url():
+ item=doc(); item["sourceName"]=""
+ with pytest.raises(ValueError): validate_document(item)
+ item=doc(); item["sourceUrl"]="javascript:alert(1)"
+ with pytest.raises(ValueError): validate_document(item)
+
+def test_document_rejects_future_publication_date():
+ item=doc()
+ with pytest.raises(ValueError): validate_document(item, item["publishedAtEpochMillis"] - 1_000_000)
 
 def test_timeline_documents_follow_seven_day_retention():
  group = [
