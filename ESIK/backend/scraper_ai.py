@@ -319,7 +319,7 @@ def run() -> dict[str, int]:
     feeds = feeds_from_environment()
     entries = collect_entries(feeds, now_ms)
     groups = group_stories(entries)
-    remove_expired(now_ms)
+    deleted = remove_expired(now_ms)
     written = failed = 0
     for group in groups:
         try:
