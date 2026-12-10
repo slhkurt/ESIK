@@ -41,3 +41,33 @@ gcloud functions deploy gemini-proxy \
 ```
 
 HTTP endpoint herkese açık tetikleyici olarak dağıtılır; uygulama her istekte Firebase ID token gönderir ve proxy token'ı sunucu tarafında doğrular. Secret Manager anahtarını hiçbir zaman istemciye veya Git deposuna koymayın. Dağıtım sonrası HTTPS URL'sini Android Gradle özelliği `esikGeminiProxyUrl` olarak verin. Bu komut gerçek Google Cloud dağıtımı yapmaz; yalnızca tekrarlanabilir dağıtım yönergesidir.
+
+
+## Google Play News & Magazine policy readiness
+
+- Android no longer inserts offline sample stories into the public news feed. Existing locally stored sample rows are removed at startup and before refresh.
+- RSS entries without a verifiable `published` or `updated` timestamp are rejected. The ingestion time is never substituted as a publication date.
+- Empty article bodies, missing publisher names, invalid source URLs, expired items and future-dated items are rejected.
+- Public news articles include `sourceName`, `sourceUrl`, `authorName` (when supplied by the publisher) and `publishedAtEpochMillis`. The app displays the publication date, publisher and available author on the article detail page.
+- The current-events feed retains a seven-day window, which is stricter than the Play policy's 30-day maximum for current news. The RSS pipeline runs every 15 minutes through GitHub Actions when its secrets and repository schedule are enabled.
+
+### Public publisher information pages
+
+The `public-site/` directory contains the publisher contact and privacy pages. The `.github/workflows/deploy-public-pages.yml` workflow deploys these files to GitHub Pages. In repository Settings > Pages, set the build and deployment source to **GitHub Actions**. After the first successful deployment, verify:
+
+- `https://slhkurt.github.io/ESIK/contact.html`
+- `https://slhkurt.github.io/ESIK/privacy.html`
+
+Use the contact URL in the Play Console News and Magazine declaration only after confirming that it opens publicly and displays the current publisher email address.
+
+### RSS pipeline tests
+
+Run from `ESIK/backend/`:
+
+```bash
+python -m pip install -r requirements.txt
+python -m py_compile scraper_ai.py
+python -m pytest -q
+```
+
+Do not publish a new Android App Bundle until the Android CI and backend tests pass and the public Pages URLs have been verified.
