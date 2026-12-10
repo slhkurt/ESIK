@@ -65,6 +65,7 @@ fun LoginScreen(onFinished: () -> Unit) {
             scope.launch {
                 busy = true
                 error = null
+                var emailVerificationRequired = false
                 runCatching {
                     if (tab == 0) {
                         auth.signInWith(Email) {
@@ -81,8 +82,15 @@ fun LoginScreen(onFinished: () -> Unit) {
                             this.email = email.trim()
                             this.password = password
                         }
+                        emailVerificationRequired = auth.currentUserOrNull() == null
                     }
-                }.onSuccess { onFinished() }.onFailure { error = authMessage(it) }
+                }.onSuccess {
+                    if (emailVerificationRequired) {
+                        error = "Doğrulama bağlantısı e-posta adresine gönderildi. E-postanı onayladıktan sonra giriş yapabilirsin."
+                    } else {
+                        onFinished()
+                    }
+                }.onFailure { error = authMessage(it) }
                 busy = false
             }
         }, Modifier.fillMaxWidth(), enabled = !busy && email.contains("@") && password.length >= 6) {
