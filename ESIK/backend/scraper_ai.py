@@ -173,8 +173,10 @@ def build_news_document(group: list[dict[str, Any]], summary: dict[str, Any], no
 def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any]) -> tuple[str, dict[str, Any], list[dict[str, Any]]]:
     if not group:
         raise ValueError("A timeline requires at least one source item")
-    story_id = cluster_id(group[0]["title"], min(int(item["publishedAtEpochMillis"]) for item in group))
+    primary = max(group, key=lambda item: int(item["publishedAtEpochMillis"]))
     latest_published = max(int(item["publishedAtEpochMillis"]) for item in group)
+    # Keep the event key identical to the related news article's storyClusterId.
+    story_id = cluster_id(primary["title"], latest_published)
     event_expiry = expiry_epoch_millis(latest_published)
     event_document = {
         "storyClusterId": story_id,
