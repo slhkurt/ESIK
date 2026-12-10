@@ -55,7 +55,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_URL: https://urvwwvjkaqccmfnybklh.supabase.co
         run: |
           set -euo pipefail
           missing=()
@@ -71,6 +71,6 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_URL: https://urvwwvjkaqccmfnybklh.supabase.co
           ESIK_RSS_FEEDS_JSON: ${{ vars.ESIK_RSS_FEEDS_JSON }}
         run: python scraper_ai.py
