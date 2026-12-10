@@ -1,10 +1,5 @@
 name: Deploy EŞİK public information pages
 on:
-  push:
-    branches: [main, "fix/google-play-news-policy-on-release"]
-    paths:
-      - "public-site/**"
-      - ".github/workflows/deploy-public-pages.yml"
   workflow_dispatch:
 permissions:
   contents: read
