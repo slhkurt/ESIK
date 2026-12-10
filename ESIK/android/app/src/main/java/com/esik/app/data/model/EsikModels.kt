@@ -13,6 +13,7 @@ data class NewsArticleEntity(
     val category: String,
     val imageUrl: String?,
     val sourceName: String,
+    val authorName: String = "",
     val sourceUrl: String,
     val sourceComparisonNote: String,
     val verifiedSourceCount: Int,
