@@ -55,7 +55,7 @@ jobs:
           [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]] || missing+=("SUPABASE_SERVICE_ROLE_KEY")
           if (( ${#missing[@]} > 0 )); then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            printf '::warning::News ingestion paused. Add these GitHub Actions secrets to enable it: %s\\n' "${missing[*]}"
+            printf '::warning::News ingestion paused. Add these GitHub Actions secrets to enable it: %s\n' "${missing[*]}"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
