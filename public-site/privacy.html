@@ -21,21 +21,21 @@
 <li><strong>Yorumlar ve bildirimler:</strong> Yorum metni, haber kimliği, Supabase kullanıcı kimliği, görünen ad ve zaman bilgileri; ayrıca içerik bildirimlerinin türü, hedefi, açıklaması ve zaman bilgileri Supabase PostgreSQL'de işlenebilir.</li>
 <li><strong>AI asistan istekleri:</strong> AI özelliği kullanıldığında soru metni ve uygulamadaki haber başlığı/özetlerinden oluşan bağlam, Supabase Auth JWT'siyle korunan Edge Function üzerinden Google Gemini'ye gönderilir. Gemini API anahtarı yalnızca sunucu tarafında saklanır.</li>
 <li><strong>Cihazda saklanan tercihler:</strong> Tema, uygulama içinden seçilen ülke/bölge/şehir, bildirim saati, veri tasarrufu, takip edilen anahtar kelimeler, favori radyo istasyonları ve benzeri ayarlar Android cihazındaki yerel depolamada tutulur. Uygulama konumunu GPS ile okumaz; kullanıcı konum kapsamını kendisi seçer.</li>
-<li><strong>Bildirimler:</strong> Mevcut sürüm cihaz üzerinde planlanan yerel Android bildirimlerini kullanır. Firebase Cloud Messaging kullanılmaz.</li>
+<li><strong>Bildirimler:</strong> Mevcut sürüm cihaz üzerinde planlanan yerel Android bildirimlerini kullanır; uzak push bildirim servisi kullanılmaz.</li>
 <li><strong>Teknik veriler:</strong> Supabase, Google Gemini, GitHub Actions, Android ve barındırma altyapıları güvenlik, kimlik doğrulama, isteklerin iletilmesi ve hata ayıklama kapsamında teknik günlükleri ve ağ verilerini işleyebilir. EŞİK uygulamasında reklam SDK'sı veya uygulama içi reklam gösterimi bulunmaz.</li>
 </ul>
 <h2>3. Amaçlar ve hukuki dayanak</h2>
 <p>Bilgiler; uygulamanın temel özelliklerini sunmak, yorumları ve bildirimleri yönetmek, kötüye kullanımı önlemek, AI yanıtı üretmek, kullanıcı tercihlerini hatırlamak, güvenliği sağlamak ve yasal yükümlülükleri yerine getirmek için işlenir. Türkiye'de uygulanabilir mevzuat (6698 sayılı KVKK dahil) kapsamında gerekli hallerde açık rıza veya diğer geçerli işleme şartları esas alınır.</p>
 <h2>4. Üçüncü taraf hizmetleri</h2>
 <ul>
-<li><strong>Google Firebase Authentication / Firestore / Cloud Messaging:</strong> anonim kimlik doğrulama, yorum ve bildirim verileri, uygulama bildirimleri.</li>
+<li><strong>Supabase Auth / PostgreSQL / Edge Functions:</strong> hesap, kullanıcı içeriği, veri depolama ve sunucu işlevleri.</li>
 <li><strong>Google Gemini API:</strong> AI özet yanıtları üretimi.</li>
-<li><strong>Google Cloud Functions / Cloud altyapısı:</strong> Gemini proxy ve haber işleme backend'i.</li>
+<li><strong>GitHub Actions:</strong> zamanlanmış RSS haber toplama ve Supabase veri aktarımı.</li>
 <li><strong>Herkese açık RSS ve haber kaynakları:</strong> haber başlıkları, özetler ve kaynak bağlantıları.</li>
 </ul>
 <p>Bu sağlayıcıların kendi gizlilik ve veri işleme koşulları da geçerlidir. EŞİK, haber kaynaklarının kullanıcı tarafından açılan orijinal sayfalarının içerik ve gizlilik uygulamalarını kontrol etmez.</p>
 <h2>5. Saklama süresi</h2>
-<p>Uygulamanın mevcut backend tasarımında haber, olay zaman çizelgesi, yorum ve içerik bildirimi kayıtları için yedi günlük sona erme süresi tanımlanmıştır. Bu süre, sunucu tarafındaki temizlik görevinin ve Android önbellek temizliğinin çalışmasına bağlıdır. Supabase kullanıcı hesabı, kullanıcı silme işlemi yapılana kadar saklanır. Cihazdaki tercihler, uygulama verisi temizlenene veya kullanıcı silme işlemini tamamlayana kadar saklanır. Google/Firebase ve diğer sağlayıcıların güvenlik günlükleri kendi saklama politikalarına tabi olabilir.</p>
+<p>Uygulamanın mevcut backend tasarımında haber, olay zaman çizelgesi, yorum ve içerik bildirimi kayıtları için yedi günlük sona erme süresi tanımlanmıştır. Bu süre, sunucu tarafındaki temizlik görevinin ve Android önbellek temizliğinin çalışmasına bağlıdır. Supabase kullanıcı hesabı, kullanıcı silme işlemi yapılana kadar saklanır. Cihazdaki tercihler, uygulama verisi temizlenene veya kullanıcı silme işlemini tamamlayana kadar saklanır. Supabase, Google ve diğer sağlayıcıların güvenlik günlükleri kendi saklama politikalarına tabi olabilir.</p>
 <h2>6. Verilerin paylaşılması</h2>
 <p>EŞİK kişisel verileri satmaz. Veriler, yalnızca yukarıda belirtilen hizmetleri çalıştırmak, güvenliği sağlamak veya yasal yükümlülüklere uymak için ilgili hizmet sağlayıcılarla paylaşılabilir. AI özelliği kullanıldığında soru ve haber bağlamı Google Gemini'ye iletilir.</p>
 <h2>7. Verilerin silinmesi ve haklarınız</h2>
