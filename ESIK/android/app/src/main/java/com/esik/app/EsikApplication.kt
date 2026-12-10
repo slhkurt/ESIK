@@ -4,7 +4,6 @@ import android.app.Application
 import android.util.Log
 import com.esik.app.data.local.EsikDatabase
 import com.esik.app.data.preferences.UserPreferencesStore
-import com.esik.app.data.seed.SeedDataInitializer
 import com.esik.app.worker.DailySummaryWorker
 import com.esik.app.worker.NewsRetentionWorker
 import com.google.firebase.auth.FirebaseAuth
@@ -32,7 +31,7 @@ class EsikApplication : Application() {
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                SeedDataInitializer(EsikDatabase.getInstance(this@EsikApplication).newsDao()).ensureSeedData()
+                EsikDatabase.getInstance(this@EsikApplication).newsDao().deleteSeedArticles()
                 val preferences = UserPreferencesStore(this@EsikApplication).state.first()
                 DailySummaryWorker.schedule(this@EsikApplication, preferences.dailySummaryHour, preferences.dailySummaryMinute)
             } catch (exception: Exception) {
