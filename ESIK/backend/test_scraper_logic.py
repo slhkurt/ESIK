@@ -67,7 +67,7 @@ def test_build_news_document_matches_android_firestore_contract():
  assert document["sourceUrl"] == "https://example.org/b"
  assert document["verifiedSourceCount"] == 2
  assert document["publishedAtEpochMillis"] == 1_800_000_100_000
- assert document["expiresAtEpochMillis"] == 1_800_000_000_000 + RETENTION_MS
+ assert document["expiresAtEpochMillis"] == 1_800_000_100_000 + RETENTION_MS
 
 
 def test_document_rejects_missing_publisher_or_invalid_source_url():
