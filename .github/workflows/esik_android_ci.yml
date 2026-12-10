@@ -1,7 +1,7 @@
 name: EŞİK Android CI
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
     paths:
       - "ESIK/android/**"
       - "ESIK/build.gradle.kts"
