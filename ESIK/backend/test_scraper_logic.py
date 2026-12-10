@@ -1,6 +1,6 @@
 from datetime import datetime,timezone
 import pytest
-from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,published_ms,cluster_id,build_news_document,build_timeline_documents,validate_document
+from scraper_ai import RETENTION_MS,AI_SYSTEM_INSTRUCTION,expiry_epoch_millis,published_ms,author_name,collect_entries,cluster_id,build_news_document,build_timeline_documents,validate_document
 
 def doc():
  pub=1_800_000_000_000; exp=pub+RETENTION_MS
@@ -21,6 +21,21 @@ def test_negative_publish_time_rejected():
 def test_missing_rss_publication_date_is_not_fabricated():
  from types import SimpleNamespace
  assert published_ms(SimpleNamespace(published_parsed=None, updated_parsed=None)) == 0
+
+def test_rss_item_without_publication_date_is_skipped(monkeypatch):
+ import feedparser
+ from types import SimpleNamespace
+ entry = feedparser.FeedParserDict({"title":"Tarihsiz haber","link":"https://example.org/news","summary":"İçerik"})
+ entry.published_parsed = None
+ entry.updated_parsed = None
+ parsed = SimpleNamespace(bozo=False, feed=feedparser.FeedParserDict({"title":"Örnek Yayıncı"}), entries=[entry])
+ monkeypatch.setattr("scraper_ai.feedparser.parse", lambda _: parsed)
+ assert collect_entries([{"url":"https://example.org/rss","scope":"GLOBAL","countryCode":"","country":"Küresel","region":"","city":""}], 1_800_000_000_000) == []
+
+def test_rss_author_metadata_is_extracted():
+ import feedparser
+ entry = feedparser.FeedParserDict({"author":"Ayşe Yılmaz"})
+ assert author_name(entry) == "Ayşe Yılmaz"
 
 def test_valid_json_document_schema():
  validate_document(doc())
