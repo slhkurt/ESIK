@@ -356,7 +356,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
             val comment = CommentModel(
                 UUID.randomUUID().toString(),
                 articleId,
-                user.uid,
+                user.id,
                 user.displayName ?: "EŞİK okuyucusu",
                 text,
                 now,
@@ -481,7 +481,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val user = supabase.auth.currentUserOrNull()
                     ?: throw IllegalStateException("Silinecek bir kullanıcı oturumu bulunamadı.")
-                supabase.functions.invoke("delete-account")
+                supabase.functions("delete-account") { }
                 supabase.auth.signOut()
                 database.clearAllTables()
                 val prefs = UserPreferencesStore(app)
