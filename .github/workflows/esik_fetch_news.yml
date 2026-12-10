@@ -61,7 +61,7 @@ jobs:
           [[ -n "$GEMINI_API_KEY" ]] || missing+=("GEMINI_API_KEY")
           [[ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ]] || missing+=("FIREBASE_SERVICE_ACCOUNT_JSON")
           if (( ${#missing[@]} > 0 )); then
-            printf '::error::Missing GitHub Actions secrets: %s\\n' "${missing[*]}"
+            printf '::error::Missing GitHub Actions secrets: %s\n' "${missing[*]}"
             exit 1
           fi
       - name: Fetch, summarize and persist news
