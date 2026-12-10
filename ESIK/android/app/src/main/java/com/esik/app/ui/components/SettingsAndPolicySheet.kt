@@ -28,7 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.google.firebase.auth.FirebaseAuth
+import com.esik.app.data.remote.SupabaseClientProvider
 import com.esik.app.ui.viewmodel.EsikViewModel
 import com.esik.app.ui.viewmodel.EsikUiState
 
@@ -36,7 +36,7 @@ import com.esik.app.ui.viewmodel.EsikUiState
 @Composable
 fun SettingsAndPolicySheet(state: EsikUiState, viewModel: EsikViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val firebaseUid = remember { runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull() }
+    val supabaseUid = remember { runCatching { SupabaseClientProvider.client.auth.currentUserOrNull()?.id }.getOrNull() }
     var confirmDelete by remember { mutableStateOf(false) }
     var hour by remember(state.preferences.dailySummaryHour) { mutableStateOf(state.preferences.dailySummaryHour.toString()) }
     var minute by remember(state.preferences.dailySummaryMinute) { mutableStateOf(state.preferences.dailySummaryMinute.toString()) }
@@ -86,13 +86,13 @@ fun SettingsAndPolicySheet(state: EsikUiState, viewModel: EsikViewModel, onDismi
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://slhkurt.github.io/ESIK/editorial-policy.html"))) }) { Text("Editoryal ilkeler") }
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/ACCOUNT_DELETION.md"))) }) { Text("Hesap silme talebi") }
             }
-            Text("Anonim hesap kimliği: ${firebaseUid ?: "Hazırlanıyor"}", style = MaterialTheme.typography.bodySmall)
+            Text("Supabase kullanıcı kimliği: ${supabaseUid ?: "Hazırlanıyor"}", style = MaterialTheme.typography.bodySmall)
             TextButton(
                 enabled = !firebaseUid.isNullOrBlank(),
                 onClick = {
                     firebaseUid?.let { uid ->
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("EŞİK hesap kimliği", uid))
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("EŞİK Supabase kullanıcı kimliği", uid))
                         Toast.makeText(context, "Hesap kimliği kopyalandı.", Toast.LENGTH_SHORT).show()
                     }
                 }
