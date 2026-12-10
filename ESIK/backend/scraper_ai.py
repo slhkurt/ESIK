@@ -81,7 +81,7 @@ def collect_entries(feeds: list[dict[str, str]], now_ms: int) -> list[dict[str, 
             parsed = feedparser.parse(feed["url"])
             if getattr(parsed, "bozo", False):
                 LOG.warning("RSS parse warning %s: %s", feed["url"], parsed.get("bozo_exception"))
-            source = clean_text(parsed.feed.get("title", urlparse(feed["url"]).netloc))
+            source = clean_text(parsed.feed.get("title") or urlparse(feed["url"]).netloc)
             for entry in parsed.entries:
                 title = clean_text(entry.get("title", ""))
                 url = str(entry.get("link", "")).strip()
@@ -93,7 +93,10 @@ def collect_entries(feeds: list[dict[str, str]], now_ms: int) -> list[dict[str, 
                 if not source:
                     continue
                 fallback = clean_text(entry.get("summary", entry.get("description", "")))
-                rows.append({"title": title, "text": article_text(url, fallback), "sourceName": source,
+                content = article_text(url, fallback)
+                if not content:
+                    continue
+                rows.append({"title": title, "text": content, "sourceName": source,
                              "authorName": author_name(entry), "sourceUrl": url, "publishedAtEpochMillis": pub,
                              "location": {"scope": feed["scope"], "countryCode": feed["countryCode"],
                                           "country": feed["country"], "region": feed["region"],
