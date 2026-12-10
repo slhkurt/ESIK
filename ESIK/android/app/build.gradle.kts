@@ -9,8 +9,8 @@ if (file("google-services.json").exists()) {
 }
 
 val geminiProxyUrl = providers.gradleProperty("esikGeminiProxyUrl").orElse("").get()
-val appVersionCode = providers.gradleProperty("esikVersionCode").orElse("1").get().toInt()
-val appVersionName = providers.gradleProperty("esikVersionName").orElse("0.1.0").get()
+val appVersionCode = providers.gradleProperty("esikVersionCode").orElse("2").get().toInt()
+val appVersionName = providers.gradleProperty("esikVersionName").orElse("1.0.1").get()
 
 val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
