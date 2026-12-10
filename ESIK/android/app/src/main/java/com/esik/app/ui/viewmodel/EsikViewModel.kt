@@ -1,5 +1,8 @@
 package com.esik.app.ui.viewmodel
 
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.functions.functions
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
