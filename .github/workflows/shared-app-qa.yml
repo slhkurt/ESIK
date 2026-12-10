@@ -6,6 +6,7 @@ on:
     paths:
       - "ESIK/android/**"
       - "ESIK/backend/**"
+      - "supabase/**"
       - "ESIK/build.gradle.kts"
       - "ESIK/settings.gradle.kts"
       - ".github/workflows/shared-app-qa.yml"
