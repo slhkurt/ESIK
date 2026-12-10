@@ -62,10 +62,7 @@ class MainActivity : ComponentActivity() {
         consumeEntryIntent(intent)
         DailySummaryWorker.schedule(this)
         NewsRetentionWorker.schedule(this)
-        com.esik.app.ads.AdManager(this).requestConsent(this) { _, error ->
-            if (error != null) android.util.Log.i("MainActivity", "UMP consent flow: $error")
-            requestNotificationPermissionIfNeeded()
-        }
+        requestNotificationPermissionIfNeeded()
         setContent {
             EsikRoot(
                 initialNewsId = initialNewsId,

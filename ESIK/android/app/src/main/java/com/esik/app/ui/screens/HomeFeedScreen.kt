@@ -1,6 +1,5 @@
 package com.esik.app.ui.screens
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -49,10 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.esik.app.ads.AdManager
 import com.esik.app.data.model.LocationScope
 import com.esik.app.data.model.LocationSelection
 import com.esik.app.data.model.NewsArticleEntity
@@ -61,8 +58,6 @@ import com.esik.app.ui.components.ShareBottomSheet
 import com.esik.app.ui.components.EsikLogoMark
 import com.esik.app.ui.viewmodel.EsikViewModel
 import com.esik.app.ui.viewmodel.EsikUiState
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class)
 @Composable
@@ -179,7 +174,6 @@ fun HomeFeedScreen(
                                 viewModel.recordAudioListen(article.id, 20_000L)
                                 viewModel.speakArticle(article)
                             }, onShare = { shareTarget = article })
-                            if ((index + 1) % 6 == 0) AdBanner(context)
                         }
                     }
                 }
@@ -231,17 +225,6 @@ private fun ShimmerCard() {
             Box(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
         }
     }
-}
-
-@Composable
-private fun AdBanner(context: Context) {
-    AndroidView(factory = {
-        AdView(context).apply {
-            setAdSize(AdSize.BANNER)
-            adUnitId = AdManager.TEST_BANNER_AD_UNIT_ID
-            loadAd(AdManager(context).createTestAdRequest())
-        }
-    }, modifier = Modifier.fillMaxWidth().height(58.dp))
 }
 
 private fun relativeTime(epoch: Long): String {
