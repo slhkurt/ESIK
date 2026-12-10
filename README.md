@@ -40,6 +40,13 @@ Haberler, olay zaman çizelgeleri, yorumlar ve kullanıcı bildirimleri yayın/o
 
 Eski Firestore kayıtlarını korumak gerekiyorsa GitHub Actions içindeki migrate-firebase-to-supabase.yml akışını elle çalıştırıp onay alanına MIGRATE yaz. Bunun için FIREBASE_SERVICE_ACCOUNT_JSON ve SUPABASE_SERVICE_ROLE_KEY secrets gerekir. Aktarım eski Firebase verisini silmez. Eski Firebase projesini ancak aktarım sayıları ve kullanıcı eşleştirmesi doğrulandıktan sonra kapat.
 
+## Android QA otomasyonu
+
+- PR kontrolleri bir Pixel 7 / Android 15 emülatöründe uygulamanın kurulup açılmasını doğrular.
+- 12 profilin tamamını çalıştırmak için GitHub Actions içindeki **EŞİK — Shared App QA** akışında **Run workflow** seç. Bu akış Pixel 2'den Pixel 7'ye kadar tanımlı 12 cihaz profilini kullanır.
+- Debug APK ve cihaz tanılama çıktıları GitHub Actions artifact'ı olarak saklanır.
+- Merkezi QA_TEST_MANAGER veritabanına sonuç kaydı için EŞİK deposunda `QA_SUPABASE_SERVICE_ROLE_KEY` secret'ı gerekir. Bu anahtar yalnızca QA_TEST_MANAGER projesine ait olmalıdır; EŞİK service-role anahtarını burada kullanma.
+
 ## Testler
 Backend:
 python -m pip install -r ESIK/backend/requirements.txt
