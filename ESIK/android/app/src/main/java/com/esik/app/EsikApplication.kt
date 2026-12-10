@@ -1,5 +1,6 @@
 package com.esik.app
 
+import io.github.jan.supabase.auth.auth
 import android.app.Application
 import android.util.Log
 import com.esik.app.data.local.EsikDatabase
