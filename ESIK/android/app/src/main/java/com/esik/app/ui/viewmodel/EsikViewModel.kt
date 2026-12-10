@@ -22,7 +22,6 @@ import com.esik.app.data.preferences.UserPreferencesStore
 import com.esik.app.data.repository.AssistantReply
 import com.esik.app.data.repository.NewsAssistantRepository
 import com.esik.app.data.repository.RadioRepository
-import com.esik.app.data.seed.SeedDataInitializer
 import com.esik.app.domain.ArticleEngagement
 import com.esik.app.domain.RecommendationEngine
 import com.esik.app.domain.RecommendedArticle
@@ -222,6 +221,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshNews() {
         viewModelScope.launch {
             mutableUi.value = mutableUi.value.copy(isRefreshing = true, errorMessage = null, isOffline = !hasNetwork())
+            dao.deleteSeedArticles()
             try {
                 val uid = auth?.currentUser?.uid ?: runCatching { auth?.signInAnonymously()?.await()?.user?.uid }.getOrNull()
                 val documents = withContext(Dispatchers.IO) {
@@ -237,14 +237,18 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                     val published = (data["publishedAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
                     val expires = (data["expiresAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
                     if (expires <= System.currentTimeMillis() || published > System.currentTimeMillis() || System.currentTimeMillis() - published > 604_800_000L) return@mapNotNull null
+                    val publisher = (data["sourceName"] as? String)?.trim().orEmpty()
+                    val sourceUrl = (data["sourceUrl"] as? String)?.trim().orEmpty()
+                    if (publisher.isBlank() || !(sourceUrl.startsWith("https://") || sourceUrl.startsWith("http://"))) return@mapNotNull null
                     NewsArticleEntity(
                         id = document.id,
                         title = data["title"] as? String ?: return@mapNotNull null,
                         summary = data["summary"] as? String ?: "",
                         category = data["category"] as? String ?: "Gündem",
                         imageUrl = data["imageUrl"] as? String,
-                        sourceName = data["sourceName"] as? String ?: "Kaynak belirtilmedi",
-                        sourceUrl = data["sourceUrl"] as? String ?: "",
+                        sourceName = publisher,
+                        authorName = data["authorName"] as? String ?: "",
+                        sourceUrl = sourceUrl,
                         sourceComparisonNote = data["sourceComparisonNote"] as? String ?: "",
                         verifiedSourceCount = (data["verifiedSourceCount"] as? Number)?.toInt() ?: 0,
                         storyClusterId = data["storyClusterId"] as? String ?: document.id,
@@ -259,17 +263,19 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 if (mapped.isNotEmpty()) dao.upsertArticles(mapped)
                 val activeCount = dao.countActiveArticles(System.currentTimeMillis())
                 if (activeCount == 0) {
-                    SeedDataInitializer(dao).ensureSeedData()
-                    mutableUi.value = mutableUi.value.copy(errorMessage = "Canlı haber kaynağına ulaşılamadı. Örnek haberler çevrimdışı gösteriliyor.")
-                } else if (mapped.isEmpty() && !hasNetwork()) {
-                    mutableUi.value = mutableUi.value.copy(errorMessage = "Çevrimdışısın. Cihazdaki son haberler gösteriliyor.")
+                    mutableUi.value = mutableUi.value.copy(errorMessage = "Henüz doğrulanmış ve güncel haber alınamadı. Lütfen daha sonra yeniden dene.")
+                } else if (mapped.isEmpty()) {
+                    mutableUi.value = mutableUi.value.copy(errorMessage = if (hasNetwork()) "Yeni haber bulunamadı; cihazdaki güncel kayıtlar gösteriliyor." else "Çevrimdışısın. Cihazdaki güncel kayıtlar gösteriliyor.")
                 }
-                mutableUi.value = mutableUi.value.copy(lastUpdatedEpochMillis = System.currentTimeMillis(), isOffline = !hasNetwork())
+                mutableUi.value = mutableUi.value.copy(
+                    lastUpdatedEpochMillis = if (mapped.isNotEmpty()) System.currentTimeMillis() else mutableUi.value.lastUpdatedEpochMillis,
+                    isOffline = !hasNetwork()
+                )
                 if (uid == null && !hasNetwork()) mutableUi.value = mutableUi.value.copy(errorMessage = "Bağlantı yok; kayıtlı haberler gösteriliyor.")
             } catch (exception: Exception) {
-                if (dao.countActiveArticles(System.currentTimeMillis()) == 0) SeedDataInitializer(dao).ensureSeedData()
+                dao.deleteSeedArticles()
                 mutableUi.value = mutableUi.value.copy(
-                    errorMessage = "Haberler güncellenemedi. Cihazdaki son kayıtlar ve örnek içerik gösteriliyor.",
+                    errorMessage = "Haberler güncellenemedi. Yalnızca daha önce alınmış güncel haberler gösteriliyor.",
                     isOffline = !hasNetwork()
                 )
             } finally {
