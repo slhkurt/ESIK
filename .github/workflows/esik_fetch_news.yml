@@ -54,12 +54,14 @@ jobs:
       - name: Validate required news pipeline secrets
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
         run: |
           set -euo pipefail
           missing=()
           [[ -n "$GEMINI_API_KEY" ]] || missing+=("GEMINI_API_KEY")
-          [[ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ]] || missing+=("FIREBASE_SERVICE_ACCOUNT_JSON")
+          [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]] || missing+=("SUPABASE_SERVICE_ROLE_KEY")
+          [[ -n "$SUPABASE_URL" ]] || missing+=("SUPABASE_URL")
           if (( ${#missing[@]} > 0 )); then
             printf '::error::Missing GitHub Actions secrets: %s\n' "${missing[*]}"
             exit 1
@@ -68,6 +70,7 @@ jobs:
         working-directory: ESIK/backend
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           ESIK_RSS_FEEDS_JSON: ${{ vars.ESIK_RSS_FEEDS_JSON }}
         run: python scraper_ai.py
