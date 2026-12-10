@@ -55,9 +55,15 @@ def feeds_from_environment() -> list[dict[str, str]]:
                       "city": city})
     return feeds
 
-def published_ms(entry: Any, now_ms: int) -> int:
+def published_ms(entry: Any, now_ms: int | None = None) -> int:
+    # Never manufacture a publication date from ingestion time.
     parsed = getattr(entry, "published_parsed", None) or getattr(entry, "updated_parsed", None)
-    return calendar.timegm(parsed) * 1000 if parsed else now_ms
+    return calendar.timegm(parsed) * 1000 if parsed else 0
+
+def author_name(entry: Any) -> str:
+    detail = getattr(entry, "author_detail", None)
+    candidate = (getattr(detail, "name", None) if detail else None) or entry.get("author") or entry.get("dc_creator") or ""
+    return clean_text(str(candidate))[:180]
 
 def article_text(url: str, fallback: str) -> str:
     try:
@@ -81,12 +87,14 @@ def collect_entries(feeds: list[dict[str, str]], now_ms: int) -> list[dict[str, 
                 url = str(entry.get("link", "")).strip()
                 if not title or urlparse(url).scheme not in ("http", "https"):
                     continue
-                pub = published_ms(entry, now_ms)
-                if pub > now_ms + 300_000 or now_ms - pub > RETENTION_MS:
+                pub = published_ms(entry)
+                if pub <= 0 or pub > now_ms + 300_000 or now_ms - pub > RETENTION_MS:
+                    continue
+                if not source:
                     continue
                 fallback = clean_text(entry.get("summary", entry.get("description", "")))
                 rows.append({"title": title, "text": article_text(url, fallback), "sourceName": source,
-                             "sourceUrl": url, "publishedAtEpochMillis": pub,
+                             "authorName": author_name(entry), "sourceUrl": url, "publishedAtEpochMillis": pub,
                              "location": {"scope": feed["scope"], "countryCode": feed["countryCode"],
                                           "country": feed["country"], "region": feed["region"],
                                           "city": feed["city"]}})
@@ -130,7 +138,8 @@ def build_news_document(group: list[dict[str, Any]], summary: dict[str, Any], no
     if not group:
         raise ValueError("A story cluster cannot be empty")
     primary = max(group, key=lambda item: int(item["publishedAtEpochMillis"]))
-    published = min(int(item["publishedAtEpochMillis"]) for item in group)
+    # Use the latest verified source publication/update time for the merged story.
+    published = max(int(item["publishedAtEpochMillis"]) for item in group)
     expires = expiry_epoch_millis(published)
     location = primary["location"]
     story_id = cluster_id(primary["title"], published)
@@ -146,6 +155,7 @@ def build_news_document(group: list[dict[str, Any]], summary: dict[str, Any], no
         "verifiedSourceCount": len({item["sourceName"] for item in group}),
         "storyClusterId": story_id,
         "sourceName": primary["sourceName"],
+        "authorName": clean_text(str(primary.get("authorName", "")))[:180],
         "sourceUrl": primary["sourceUrl"],
         "countryCode": location.get("countryCode", ""),
         "country": location.get("country", "Küresel"),
@@ -180,6 +190,7 @@ def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any
             "title": clean_text(str(item["title"])),
             "description": clean_text(str(item.get("text", "")))[:1200],
             "sourceName": clean_text(str(item["sourceName"])),
+            "authorName": clean_text(str(item.get("authorName", "")))[:180],
             "sourceUrl": str(item["sourceUrl"]),
             "publishedAtEpochMillis": published,
             "expiresAtEpochMillis": expires,
@@ -190,7 +201,7 @@ def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any
 
 def validate_document(doc: dict[str, Any], now_ms: int | None = None) -> None:
     required = {"newsId", "title", "summary", "summaryBullets", "category", "verifiedSourceCount",
-                "sourceComparisonNote", "storyClusterId", "sourceName", "sourceUrl", "countryCode",
+                "sourceComparisonNote", "storyClusterId", "sourceName", "authorName", "sourceUrl", "countryCode",
                 "country", "region", "city", "publishedAtEpochMillis", "expiresAtEpochMillis", "expiresAt"}
     missing = required - doc.keys()
     if missing:
@@ -199,6 +210,15 @@ def validate_document(doc: dict[str, Any], now_ms: int | None = None) -> None:
         raise ValueError("Exactly three summary bullets required")
     if not isinstance(doc["summary"], str) or not doc["summary"].strip():
         raise ValueError("A non-empty summary is required")
+    if not clean_text(str(doc["sourceName"])):
+        raise ValueError("An original publisher/source name is required")
+    source_url = urlparse(str(doc["sourceUrl"]))
+    if source_url.scheme not in ("http", "https") or not source_url.netloc:
+        raise ValueError("A valid original source URL is required")
+    if int(doc["publishedAtEpochMillis"]) <= 0:
+        raise ValueError("A verifiable publication timestamp is required")
+    if now_ms is not None and int(doc["publishedAtEpochMillis"]) > now_ms + 300_000:
+        raise ValueError("Publication timestamp cannot be in the future")
     if int(doc["expiresAtEpochMillis"]) != expiry_epoch_millis(int(doc["publishedAtEpochMillis"])):
         raise ValueError("Invalid seven-day expiry")
     if now_ms is not None and int(doc["expiresAtEpochMillis"]) <= now_ms:
