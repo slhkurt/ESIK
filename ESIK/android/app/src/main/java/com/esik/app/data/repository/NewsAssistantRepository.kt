@@ -57,7 +57,7 @@ class NewsAssistantRepository(
 
         return try {
             val token = authorizationTokenProvider()?.takeIf { it.isNotBlank() }
-                ?: throw SecurityException("Gemini proxy için Firebase oturumu doğrulanamadı.")
+                ?: throw SecurityException("Gemini proxy için Supabase oturumu doğrulanamadı.")
             val generated = withContext(Dispatchers.IO) { callGeminiProxy(question, context, token) }
             val citedIds = Regex("""NEWS_ID=([A-Za-z0-9_-]+)""").findAll(generated).map { it.groupValues[1] }.distinct()
                 .filter { id -> prioritized.any { it.id == id } }.toList()
