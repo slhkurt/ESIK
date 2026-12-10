@@ -12,7 +12,7 @@ Project: ESIK (urvwwvjkaqccmfnybklh)
 1. In Authentication > Sign-in / Providers, enable Email and Anonymous sign-ins.
 2. Configure Google provider using the existing Google Cloud OAuth Web Client ID and Client Secret. Add the Supabase callback URL shown in the dashboard to the Google OAuth authorized redirect URIs. The Android app uses the Web Client ID, not the Android client ID.
 3. Add GEMINI_API_KEY to Edge Functions > Secrets. Optionally add GEMINI_MODEL=gemini-2.5-flash.
-4. Confirm email confirmation and redirect settings match the product's sign-up flow.
+4. Confirm email confirmation and redirect settings match the product's sign-up flow. Android upgrades a guest account to email/password or links a Google ID token so the same Supabase UID and its data are preserved.
 5. Verify the Supabase Data API is enabled. The migration explicitly grants only the table operations needed by authenticated users; RLS still enforces ownership.
 
 ## GitHub Actions secrets and variables
@@ -33,4 +33,4 @@ Deploy with Supabase CLI v2:
 The functions are also deployed directly to the connected project from this migration.
 
 ## Legacy Firebase data and identity migration
-The app code no longer calls Firebase. Before disabling or deleting the old Firebase project, export any required Firestore data and reconcile existing Firebase accounts with new Supabase Auth accounts. Firebase password hashes are not automatically portable; users may need to create/reset their passwords or sign in with Google. Do not delete the old Firebase project or its exports until the data and account mapping have been checked.
+The Android runtime and news pipeline no longer use Firebase. A one-time data bridge is included: the workflow migrate-firebase-to-supabase.yml reads the legacy FIREBASE_SERVICE_ACCOUNT_JSON and writes unexpired news, events/timelines, comments, reports, chat messages and preferences into Supabase. It matches Firebase accounts to existing Supabase accounts by email; unmatched UIDs and preferences are preserved in restricted legacy tables. Firebase password hashes are not imported, so unmatched users must create/reset a password or use Google. Run the workflow manually with the confirmation input MIGRATE only after SUPABASE_SERVICE_ROLE_KEY is added. The workflow never deletes the old Firebase project or data. Verify imported counts and account mapping before disabling the old project.
