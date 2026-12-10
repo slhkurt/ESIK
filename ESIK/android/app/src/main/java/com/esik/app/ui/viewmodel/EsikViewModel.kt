@@ -360,7 +360,7 @@ class EsikViewModel(application: Application) : AndroidViewModel(application) {
                 UUID.randomUUID().toString(),
                 articleId,
                 user.id,
-                user.displayName ?: "EŞİK okuyucusu",
+                "EŞİK okuyucusu",
                 text,
                 now,
                 now + 604_800_000L
