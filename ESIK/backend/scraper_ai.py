@@ -1,6 +1,6 @@
 """EŞİK RSS/AI pipeline. Secrets are read only from the environment."""
 from __future__ import annotations
-import calendar, hashlib, json, logging, os, re
+import calendar, hashlib, json, logging, os, re, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
@@ -173,8 +173,10 @@ def build_news_document(group: list[dict[str, Any]], summary: dict[str, Any], no
 def build_timeline_documents(group: list[dict[str, Any]], summary: dict[str, Any]) -> tuple[str, dict[str, Any], list[dict[str, Any]]]:
     if not group:
         raise ValueError("A timeline requires at least one source item")
-    story_id = cluster_id(group[0]["title"], min(int(item["publishedAtEpochMillis"]) for item in group))
+    primary = max(group, key=lambda item: int(item["publishedAtEpochMillis"]))
     latest_published = max(int(item["publishedAtEpochMillis"]) for item in group)
+    # Keep the event key identical to the related news article's storyClusterId.
+    story_id = cluster_id(primary["title"], latest_published)
     event_expiry = expiry_epoch_millis(latest_published)
     event_document = {
         "storyClusterId": story_id,
@@ -227,38 +229,99 @@ def validate_document(doc: dict[str, Any], now_ms: int | None = None) -> None:
     if now_ms is not None and int(doc["expiresAtEpochMillis"]) <= now_ms:
         raise ValueError("Expired content cannot be stored")
 
-def firestore_client() -> Any:
-    raw = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
-    if not raw:
-        raise RuntimeError("FIREBASE_SERVICE_ACCOUNT_JSON is missing from GitHub Actions secrets.")
-    import firebase_admin
-    from firebase_admin import credentials, firestore
-    if not firebase_admin._apps:
-        firebase_admin.initialize_app(credentials.Certificate(json.loads(raw)))
-    return firestore.client()
+def supabase_request(table: str, *, method: str = "GET", rows: list[dict[str, Any]] | None = None,
+                     filters: str = "", conflict: str = "", prefer: str = "return=minimal") -> Any:
+    base_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not base_url or not service_key:
+        raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.")
+    query = filters
+    if conflict:
+        query = (query + "&" if query else "") + "on_conflict=" + urllib.parse.quote(conflict, safe=",")
+    endpoint = f"{base_url}/rest/v1/{table}" + (f"?{query}" if query else "")
+    headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Prefer": prefer,
+    }
+    body = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8") if rows is not None else None
+    request = urllib.request.Request(endpoint, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=45) as response:
+            raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")[:800]
+        raise RuntimeError(f"Supabase {method} {table} failed ({error.code}): {details}") from error
+    except urllib.error.URLError as error:
+        raise RuntimeError(f"Supabase connection failed for {table}: {error.reason}") from error
 
-def remove_expired(db: Any, now_ms: int) -> int:
+
+def supabase_upsert(table: str, rows: list[dict[str, Any]], conflict: str) -> None:
+    if not rows:
+        return
+    supabase_request(table, method="POST", rows=rows, conflict=conflict,
+                     prefer="resolution=merge-duplicates,return=minimal")
+
+
+def remove_expired(now_ms: int) -> int:
     removed = 0
-    for collection_name in ("news_articles", "events", "news_comments", "reported_comments", "user_reports"):
-        for snapshot in db.collection(collection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
-            snapshot.reference.delete()
-            removed += 1
-    for subcollection_name in ("comments", "timeline"):
-        for snapshot in db.collection_group(subcollection_name).where("expiresAtEpochMillis", "<=", now_ms).stream():
-            snapshot.reference.delete()
-            removed += 1
+    for table in ("news_articles", "events", "event_timeline", "news_comments", "user_reports", "legacy_event_comments"):
+        deleted = supabase_request(
+            table, method="DELETE", filters=f"expires_at_epoch_millis=lte.{now_ms}",
+            prefer="return=representation"
+        )
+        count = len(deleted or [])
+        removed += count
+        LOG.info("Expired rows removed from %s: %s", table, count)
     return removed
+
+
+def news_row(document: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": document["newsId"], "title": document["title"], "summary": document["summary"],
+        "summary_bullets": document["summaryBullets"], "category": document["category"],
+        "source_comparison_note": document["sourceComparisonNote"],
+        "verified_source_count": document["verifiedSourceCount"], "story_cluster_id": document["storyClusterId"],
+        "source_name": document["sourceName"], "author_name": document["authorName"],
+        "source_url": document["sourceUrl"], "country_code": document["countryCode"],
+        "country": document["country"], "region": document["region"], "city": document["city"],
+        "published_at_epoch_millis": document["publishedAtEpochMillis"],
+        "expires_at_epoch_millis": document["expiresAtEpochMillis"],
+    }
+
+
+def event_row(document: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "story_cluster_id": document["storyClusterId"], "title": document["title"],
+        "published_at_epoch_millis": document["publishedAtEpochMillis"],
+        "expires_at_epoch_millis": document["expiresAtEpochMillis"],
+    }
+
+
+def timeline_row(story_id: str, document: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": hashlib.sha256(str(document["sourceUrl"]).encode()).hexdigest()[:32],
+        "story_cluster_id": story_id, "title": document["title"],
+        "description": document["description"], "source_name": document["sourceName"],
+        "author_name": document["authorName"], "source_url": document["sourceUrl"],
+        "published_at_epoch_millis": document["publishedAtEpochMillis"],
+        "expires_at_epoch_millis": document["expiresAtEpochMillis"],
+    }
 
 def run() -> dict[str, int]:
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is missing from GitHub Actions secrets.")
+    if not os.getenv("SUPABASE_URL") or not os.getenv("SUPABASE_SERVICE_ROLE_KEY"):
+        raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.")
     feeds = feeds_from_environment()
     entries = collect_entries(feeds, now_ms)
     groups = group_stories(entries)
-    db = firestore_client()
-    deleted = remove_expired(db, now_ms)
+    deleted = remove_expired(now_ms)
     written = failed = 0
     for group in groups:
         try:
@@ -267,20 +330,17 @@ def run() -> dict[str, int]:
             if document["expiresAtEpochMillis"] <= now_ms:
                 continue
             validate_document(document, now_ms)
-            db.collection("news_articles").document(document["newsId"]).set(document, merge=True)
+            supabase_upsert("news_articles", [news_row(document)], "id")
             story_id, event_document, timeline_documents = build_timeline_documents(group, summary)
-            event_reference = db.collection("events").document(story_id)
-            event_reference.set(event_document, merge=True)
-            for timeline_document in timeline_documents:
-                timeline_id = hashlib.sha256(timeline_document["sourceUrl"].encode()).hexdigest()[:32]
-                event_reference.collection("timeline").document(timeline_id).set(timeline_document, merge=True)
+            supabase_upsert("events", [event_row(event_document)], "story_cluster_id")
+            supabase_upsert("event_timeline", [timeline_row(story_id, item) for item in timeline_documents], "id")
             written += 1
         except Exception:
             failed += 1
             LOG.exception("Story cluster failed: %s", group[0].get("title", "unknown"))
     totals = {"feeds": len(feeds), "entries": len(entries), "clusters": len(groups),
               "written": written, "deleted": deleted, "failed": failed}
-    LOG.info("Pipeline totals: %s", json.dumps(totals, ensure_ascii=False))
+    LOG.info("Supabase pipeline totals: %s", json.dumps(totals, ensure_ascii=False))
     return totals
 
 if __name__ == "__main__":

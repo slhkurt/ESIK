@@ -24,11 +24,22 @@ def test_pipeline_requires_gemini_secret(monkeypatch):
  with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
   run()
 
-def test_firestore_client_fails_clearly_without_service_account(monkeypatch):
- from scraper_ai import firestore_client
- monkeypatch.delenv("FIREBASE_SERVICE_ACCOUNT_JSON", raising=False)
- with pytest.raises(RuntimeError, match="FIREBASE_SERVICE_ACCOUNT_JSON"):
-  firestore_client()
+def test_supabase_request_requires_server_credentials(monkeypatch):
+ from scraper_ai import supabase_request
+ monkeypatch.delenv("SUPABASE_URL", raising=False)
+ monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+ with pytest.raises(RuntimeError, match="SUPABASE_URL"):
+  supabase_request("news_articles")
+
+
+def test_supabase_news_row_maps_backend_contract_to_postgres_columns():
+ from scraper_ai import news_row
+ item = doc()
+ row = news_row(item)
+ assert row["id"] == item["newsId"]
+ assert row["summary_bullets"] == item["summaryBullets"]
+ assert row["published_at_epoch_millis"] == item["publishedAtEpochMillis"]
+ assert "expiresAt" not in row
 
 def test_missing_rss_publication_date_is_not_fabricated():
  from types import SimpleNamespace
@@ -72,7 +83,7 @@ def test_story_cluster_is_stable():
  assert cluster_id("Başlık",1_800_000_000_000)==cluster_id("Başlık",1_800_000_000_000)
 
 
-def test_build_news_document_matches_android_firestore_contract():
+def test_build_news_document_matches_android_postgres_contract():
  group = [
   {"title":"Eski başlık","sourceName":"Kaynak A","authorName":"Yazar A","sourceUrl":"https://example.org/a","publishedAtEpochMillis":1_800_000_000_000,
    "location":{"scope":"COUNTRY","countryCode":"TR","country":"Türkiye","region":"İstanbul","city":""}},
@@ -83,6 +94,10 @@ def test_build_news_document_matches_android_firestore_contract():
             "category":"Gündem","sourceComparisonNote":"İki kaynak aynı olayı doğruluyor."}
  document = build_news_document(group, summary, 1_800_000_200_000)
  validate_document(document, 1_800_000_200_000)
+ timeline_story_id, event_document, timeline = build_timeline_documents(group, summary)
+ assert timeline_story_id == document["storyClusterId"]
+ assert event_document["storyClusterId"] == document["storyClusterId"]
+ assert all(item["storyClusterId"] == document["storyClusterId"] for item in timeline)
  assert document["summary"] == "• Birinci bilgi\n• İkinci bilgi\n• Üçüncü bilgi"
  assert document["countryCode"] == "TR"
  assert document["country"] == "Türkiye"

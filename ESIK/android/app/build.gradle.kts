@@ -3,12 +3,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
-}
-
-val geminiProxyUrl = providers.gradleProperty("esikGeminiProxyUrl").orElse("").get()
+val supabaseUrl = providers.gradleProperty("esikSupabaseUrl").orElse("https://urvwwvjkaqccmfnybklh.supabase.co").get()
+val supabasePublishableKey = providers.gradleProperty("esikSupabasePublishableKey").orElse("sb_publishable_IKWmJVAaefKooBBwBsTvoQ_S21cuzdv").get()
+val googleWebClientId = providers.gradleProperty("esikGoogleWebClientId").orElse("").get()
+val geminiProxyUrl = providers.gradleProperty("esikGeminiProxyUrl").orElse("https://urvwwvjkaqccmfnybklh.supabase.co/functions/v1/gemini-proxy").get()
 val appVersionCode = providers.gradleProperty("esikVersionCode").orElse("2").get().toInt()
 val appVersionName = providers.gradleProperty("esikVersionName").orElse("1.0.1").get()
 
@@ -55,9 +55,15 @@ android {
     buildTypes {
         getByName("debug") {
             buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"")
+            buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+            buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         }
         getByName("release") {
             buildConfigField("String", "GEMINI_PROXY_URL", "\"$geminiProxyUrl\"")
+            buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+            buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -103,14 +109,15 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-session:1.8.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation(platform("com.google.firebase:firebase-bom:33.16.0"))
-    implementation("com.google.firebase:firebase-auth-ktx")
-    implementation("com.google.firebase:firebase-firestore-ktx")
-    implementation("com.google.firebase:firebase-messaging-ktx")
+    implementation(platform("io.github.jan-tennert.supabase:bom:3.5.0"))
+    implementation("io.github.jan-tennert.supabase:auth-kt")
+    implementation("io.github.jan-tennert.supabase:postgrest-kt")
+    implementation("io.github.jan-tennert.supabase:functions-kt")
+    implementation("io.ktor:ktor-client-android:3.0.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("androidx.arch.core:core-testing:2.2.0")

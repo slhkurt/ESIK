@@ -1,5 +1,6 @@
 package com.esik.app.ui.screen
 
+import io.github.jan.supabase.auth.auth
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,9 +24,8 @@ import com.esik.app.data.local.EsikDatabase
 import com.esik.app.data.preferences.UserPreferencesStore
 import com.esik.app.data.repository.AssistantReply
 import com.esik.app.data.repository.NewsAssistantRepository
-import com.google.firebase.auth.FirebaseAuth
+import com.esik.app.data.remote.SupabaseClientProvider
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.tasks.await
 
 @Composable
 fun AiBriefingScreen(context: Context, prompt: String = "Bugün ne oldu?") {
@@ -35,9 +35,9 @@ fun AiBriefingScreen(context: Context, prompt: String = "Bugün ne oldu?") {
         loading = true
         val preferences = UserPreferencesStore(context).state.first()
         val token = runCatching {
-            val auth = FirebaseAuth.getInstance()
-            val user = auth.currentUser ?: auth.signInAnonymously().await().user
-            user?.getIdToken(false)?.await()?.token
+            val auth = SupabaseClientProvider.client.auth
+            if (auth.currentUserOrNull() == null) auth.signInAnonymously()
+            auth.currentAccessTokenOrNull()
         }.getOrNull()
         val repository = NewsAssistantRepository(
             EsikDatabase.getInstance(context).newsDao(),

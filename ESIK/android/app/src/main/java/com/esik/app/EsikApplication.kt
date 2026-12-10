@@ -1,12 +1,13 @@
 package com.esik.app
 
+import io.github.jan.supabase.auth.auth
 import android.app.Application
 import android.util.Log
 import com.esik.app.data.local.EsikDatabase
 import com.esik.app.data.preferences.UserPreferencesStore
 import com.esik.app.worker.DailySummaryWorker
 import com.esik.app.worker.NewsRetentionWorker
-import com.google.firebase.auth.FirebaseAuth
+import com.esik.app.data.remote.SupabaseClientProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,17 +20,14 @@ class EsikApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         NewsRetentionWorker.schedule(this)
-        runCatching {
-            val auth = FirebaseAuth.getInstance()
-            if (auth.currentUser == null) {
-                auth.signInAnonymously().addOnFailureListener { error ->
-                    Log.w(TAG, "Anonymous Firebase sign-in unavailable; AI uses local fallback", error)
-                }
-            }
-        }.onFailure { error ->
-            Log.w(TAG, "Firebase Auth is not configured; AI uses local fallback", error)
-        }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching {
+                if (SupabaseClientProvider.client.auth.currentUserOrNull() == null) {
+                    SupabaseClientProvider.client.auth.signInAnonymously()
+                }
+            }.onFailure { error ->
+                Log.w(TAG, "Supabase guest session unavailable; local news remains available", error)
+            }
             try {
                 EsikDatabase.getInstance(this@EsikApplication).newsDao().deleteSeedArticles()
                 val preferences = UserPreferencesStore(this@EsikApplication).state.first()

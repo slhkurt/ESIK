@@ -20,7 +20,7 @@ Yorum ve bildirim özelliklerini kullanırken hukuka aykırı, tehditkâr, taciz
 
 ## 4. Üçüncü taraf hizmetleri
 
-Firebase, Google Gemini, haber kaynakları, radyo yayıncıları ve harici internet siteleri kendi hizmet koşullarına tabidir. EŞİK bu hizmetlerin kesintisiz veya hatasız çalışacağını garanti etmez.
+Supabase, Google Gemini, haber kaynakları, radyo yayıncıları ve harici internet siteleri kendi hizmet koşullarına tabidir. EŞİK bu hizmetlerin kesintisiz veya hatasız çalışacağını garanti etmez.
 
 ## 5. Fikri mülkiyet
 
@@ -32,7 +32,7 @@ Uygulama "olduğu gibi" sunulur. Bakım, güvenlik, üçüncü taraf servis kesi
 
 ## 7. Hesap ve veri silme
 
-Ayarlar ekranındaki hesap/veri silme işlevi, uygulamanın desteklediği Firebase kullanıcı verilerini ve cihazdaki yerel verileri silmeyi dener. Silme tamamlandığında uygulama içi bildirim gösterilir. Hizmet sağlayıcı yedekleri ve güvenlik kayıtları kendi saklama kurallarına tabi olabilir.
+Ayarlar ekranındaki hesap/veri silme işlevi, uygulamanın desteklediği Supabase kullanıcı verilerini ve cihazdaki yerel verileri silmeyi dener. Silme tamamlandığında uygulama içi bildirim gösterilir. Hizmet sağlayıcı yedekleri ve güvenlik kayıtları kendi saklama kurallarına tabi olabilir.
 
 ## 8. Değişiklikler
 

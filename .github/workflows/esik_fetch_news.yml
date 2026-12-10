@@ -7,6 +7,7 @@ on:
     branches: [main, "feat/**", "fix/**"]
     paths:
       - "ESIK/backend/**"
+      - "supabase/**"
       - ".github/workflows/esik_fetch_news.yml"
   pull_request:
     branches: [main, "feat/**"]
@@ -32,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && python -m pip install -r ESIK/backend/requirements.txt
       - name: Compile Python
-        run: python -m py_compile ESIK/backend/scraper_ai.py
+        run: python -m py_compile ESIK/backend/scraper_ai.py ESIK/backend/migrate_firebase_to_supabase.py
       - name: Run pytest
         working-directory: ESIK/backend
         run: python -m pytest -q
@@ -43,31 +44,44 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - name: Validate required news pipeline secrets
+        id: pipeline-secrets
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$GEMINI_API_KEY" ]] || missing+=("GEMINI_API_KEY")
+          [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]] || missing+=("SUPABASE_SERVICE_ROLE_KEY")
+          if (( ${#missing[@]} > 0 )); then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            printf '::warning::News ingestion paused. Add these GitHub Actions secrets to enable it: %s\n' "${missing[*]}"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Checkout
+        if: steps.pipeline-secrets.outputs.ready == 'true'
+        uses: actions/checkout@v6
+      - name: Set up Python
+        if: steps.pipeline-secrets.outputs.ready == 'true'
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: ESIK/backend/requirements.txt
       - name: Install dependencies
+        if: steps.pipeline-secrets.outputs.ready == 'true'
         run: python -m pip install --upgrade pip && python -m pip install -r ESIK/backend/requirements.txt
-      - name: Validate required news pipeline secrets
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: |
-          set -euo pipefail
-          missing=()
-          [[ -n "$GEMINI_API_KEY" ]] || missing+=("GEMINI_API_KEY")
-          [[ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ]] || missing+=("FIREBASE_SERVICE_ACCOUNT_JSON")
-          if (( ${#missing[@]} > 0 )); then
-            printf '::error::Missing GitHub Actions secrets: %s\n' "${missing[*]}"
-            exit 1
-          fi
       - name: Fetch, summarize and persist news
+        if: steps.pipeline-secrets.outputs.ready == 'true'
         working-directory: ESIK/backend
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: https://urvwwvjkaqccmfnybklh.supabase.co
           ESIK_RSS_FEEDS_JSON: ${{ vars.ESIK_RSS_FEEDS_JSON }}
         run: python scraper_ai.py
+      - name: Explain paused ingestion
+        if: steps.pipeline-secrets.outputs.ready != 'true'
+        run: echo "News ingestion was safely skipped; backend tests passed, but production secrets are not configured."
