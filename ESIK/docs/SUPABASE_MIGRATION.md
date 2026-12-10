@@ -17,7 +17,8 @@ Project: ESIK (urvwwvjkaqccmfnybklh)
 
 ## GitHub Actions secrets and variables
 Required secrets:
-- SUPABASE_SERVICE_ROLE_KEY (news ingestion only; never expose to Android)
+- SUPABASE_SERVICE_ROLE_KEY (Eşik news ingestion only; never expose to Android)
+- QA_SUPABASE_SERVICE_ROLE_KEY (optional, only for the separate central QA_TEST_MANAGER Supabase project; do not use the Eşik project key here)
 - GEMINI_API_KEY (news ingestion)
 - GOOGLE_WEB_CLIENT_ID (native Android Google sign-in)
 - Existing Android signing secrets for Play release.
