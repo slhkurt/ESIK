@@ -267,8 +267,13 @@ def supabase_upsert(table: str, rows: list[dict[str, Any]], conflict: str) -> No
 def remove_expired(now_ms: int) -> int:
     removed = 0
     for table in ("news_articles", "events", "event_timeline", "news_comments", "user_reports"):
-        supabase_request(table, method="DELETE", filters=f"expires_at_epoch_millis=lte.{now_ms}")
-        LOG.info("Expired rows cleanup checked for %s", table)
+        deleted = supabase_request(
+            table, method="DELETE", filters=f"expires_at_epoch_millis=lte.{now_ms}",
+            prefer="return=representation"
+        )
+        count = len(deleted or [])
+        removed += count
+        LOG.info("Expired rows removed from %s: %s", table, count)
     return removed
 
 
@@ -332,7 +337,7 @@ def run() -> dict[str, int]:
             failed += 1
             LOG.exception("Story cluster failed: %s", group[0].get("title", "unknown"))
     totals = {"feeds": len(feeds), "entries": len(entries), "clusters": len(groups),
-              "written": written, "deleted": 0, "failed": failed}
+              "written": written, "deleted": deleted, "failed": failed}
     LOG.info("Supabase pipeline totals: %s", json.dumps(totals, ensure_ascii=False))
     return totals
 
