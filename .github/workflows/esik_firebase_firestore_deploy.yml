@@ -27,7 +27,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$FIREBASE_PROJECT_ID" || { echo "::error::Missing FIREBASE_PROJECT_ID"; exit 1; }
           test -n "$FIREBASE_SERVICE_ACCOUNT_JSON" || { echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_JSON"; exit 1; }
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
           python - "$RUNNER_TEMP/firebase-service-account.json" "$FIREBASE_PROJECT_ID" <<'PY'
@@ -40,8 +39,10 @@ jobs:
               raise SystemExit("FIREBASE_PROJECT_ID does not match service-account project_id.")
           if not data.get("client_email") or not data.get("private_key"):
               raise SystemExit("Service-account JSON is missing required key fields.")
-          print("Firebase project and service-account JSON validated.")
+          print(data["project_id"])
           PY
+          PROJECT_ID="$(python -c 'import json,os; print(json.load(open(os.environ["KEY_FILE"]))["project_id"])' )"
+          echo "FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-$PROJECT_ID}" >> "$GITHUB_ENV"
           chmod 600 "$RUNNER_TEMP/firebase-service-account.json"
 
       - name: Set up Node.js
@@ -53,7 +54,7 @@ jobs:
         working-directory: .
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_PROJECT_ID: ${{ env.FIREBASE_PROJECT_ID }}
         shell: bash
         run: |
           set -euo pipefail
