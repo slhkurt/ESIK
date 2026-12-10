@@ -42,10 +42,11 @@ import com.esik.app.data.model.NewsArticleEntity
 import com.esik.app.data.model.TimelineEventEntity
 import com.esik.app.ui.components.ShareBottomSheet
 import com.esik.app.ui.viewmodel.EsikViewModel
-import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.CoroutineScope
+import com.esik.app.data.remote.RemoteComment
+import com.esik.app.data.remote.RemoteTimelineEvent
+import com.esik.app.data.remote.SupabaseClientProvider
+import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -71,72 +72,63 @@ fun NewsDetailScreen(
     val clusterId = article?.storyClusterId.orEmpty()
     val timeline by remember(clusterId) { dao.observeStoryTimeline(clusterId, nowMillis) }.collectAsState(initial = emptyList())
 
-    LaunchedEffect(newsId) {
+    LaunchedEffect(newsId, clusterId) {
         loading = false
-        withContext(Dispatchers.IO) { dao.updateReadMetrics(newsId, System.currentTimeMillis()) }
-    }
-    androidx.compose.runtime.DisposableEffect(newsId, clusterId, dao) {
-        val registration = runCatching {
-            FirebaseFirestore.getInstance().collection("news_comments")
-                .whereEqualTo("newsId", newsId)
-                .whereGreaterThan("expiresAtEpochMillis", System.currentTimeMillis())
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        android.util.Log.w("NewsDetailScreen", "Live comment listener failed", error)
-                    } else {
-                        val incoming = snapshot?.documents.orEmpty().mapNotNull { document ->
-                            val data = document.data ?: return@mapNotNull null
-                            val published = (data["publishedAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
-                            val expires = (data["expiresAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
-                            if (expires <= System.currentTimeMillis() || System.currentTimeMillis() - published > 604_800_000L) return@mapNotNull null
-                            CommentModel(
-                                id = document.id,
-                                newsId = data["newsId"] as? String ?: newsId,
-                                authorId = data["authorId"] as? String ?: return@mapNotNull null,
-                                authorDisplayName = data["authorDisplayName"] as? String ?: "EŞİK okuyucusu",
-                                body = data["body"] as? String ?: return@mapNotNull null,
-                                publishedAtEpochMillis = published,
-                                expiresAtEpochMillis = expires
-                            )
-                        }
-                        if (incoming.isNotEmpty()) {
-                            CoroutineScope(Dispatchers.IO).launch { dao.upsertComments(incoming) }
-                        }
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            dao.updateReadMetrics(newsId, now)
+            runCatching {
+                val remoteComments = SupabaseClientProvider.client.from("news_comments").select {
+                    filter {
+                        eq("news_id", newsId)
+                        gt("expires_at_epoch_millis", now)
                     }
-                }
-        }.getOrNull()
-        val timelineRegistration = if (clusterId.isBlank()) null else runCatching {
-            FirebaseFirestore.getInstance().collection("events").document(clusterId).collection("timeline")
-                .whereGreaterThan("expiresAtEpochMillis", System.currentTimeMillis())
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        android.util.Log.w("NewsDetailScreen", "Live timeline listener failed", error)
-                    } else {
-                        val events = snapshot?.documents.orEmpty().mapNotNull { document ->
-                            val data = document.data ?: return@mapNotNull null
-                            val published = (data["publishedAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
-                            val expires = (data["expiresAtEpochMillis"] as? Number)?.toLong() ?: return@mapNotNull null
-                            if (expires <= System.currentTimeMillis() || System.currentTimeMillis() - published > 604_800_000L) return@mapNotNull null
-                            TimelineEventEntity(
-                                id = document.id,
-                                storyClusterId = data["storyClusterId"] as? String ?: clusterId,
-                                title = data["title"] as? String ?: return@mapNotNull null,
-                                description = data["description"] as? String ?: "",
-                                sourceName = data["sourceName"] as? String ?: "",
-                                sourceUrl = data["sourceUrl"] as? String ?: "",
-                                publishedAtEpochMillis = published,
-                                expiresAtEpochMillis = expires
-                            )
+                    order("published_at_epoch_millis", Order.DESCENDING)
+                    limit(200)
+                }.decodeList<RemoteComment>()
+                dao.upsertComments(remoteComments.mapNotNull { item ->
+                    val published = item.publishedAtEpochMillis
+                    if (item.expiresAtEpochMillis <= now || now - published > 604_800_000L) return@mapNotNull null
+                    CommentModel(
+                        id = item.id,
+                        newsId = item.newsId,
+                        authorId = item.authorId ?: item.legacyAuthorId.orEmpty(),
+                        authorDisplayName = item.authorDisplayName,
+                        body = item.body,
+                        publishedAtEpochMillis = published,
+                        expiresAtEpochMillis = item.expiresAtEpochMillis
+                    )
+                })
+            }.onFailure { error ->
+                android.util.Log.w("NewsDetailScreen", "Supabase comments could not be refreshed", error)
+            }
+            if (clusterId.isNotBlank()) {
+                runCatching {
+                    val remoteTimeline = SupabaseClientProvider.client.from("event_timeline").select {
+                        filter {
+                            eq("story_cluster_id", clusterId)
+                            gt("expires_at_epoch_millis", now)
                         }
-                        if (events.isNotEmpty()) {
-                            CoroutineScope(Dispatchers.IO).launch { dao.upsertTimelineEvents(events) }
-                        }
-                    }
+                        order("published_at_epoch_millis", Order.ASCENDING)
+                        limit(100)
+                    }.decodeList<RemoteTimelineEvent>()
+                    dao.upsertTimelineEvents(remoteTimeline.mapNotNull { item ->
+                        if (item.expiresAtEpochMillis <= now || now - item.publishedAtEpochMillis > 604_800_000L) return@mapNotNull null
+                        TimelineEventEntity(
+                            id = item.id,
+                            storyClusterId = item.storyClusterId,
+                            title = item.title,
+                            description = item.description,
+                            sourceName = item.sourceName,
+                            sourceUrl = item.sourceUrl,
+                            publishedAtEpochMillis = item.publishedAtEpochMillis,
+                            expiresAtEpochMillis = item.expiresAtEpochMillis
+                        )
+                    })
+                }.onFailure { error ->
+                    android.util.Log.w("NewsDetailScreen", "Supabase timeline could not be refreshed", error)
                 }
-        }.getOrNull()
-        onDispose {
-            registration?.remove()
-            timelineRegistration?.remove()
+            }
         }
     }
     if (shareVisible && article != null) ShareBottomSheet(article = article!!, onDismiss = { shareVisible = false })
