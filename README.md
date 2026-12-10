@@ -35,6 +35,10 @@ SUPABASE_URL ve publishable key Android Gradle yapılandırmasında yer alır; p
 
 Haberler, olay zaman çizelgeleri, yorumlar ve kullanıcı bildirimleri yayın/oluşturma zamanından itibaren en fazla yedi gün saklanır. Haber RSS girdileri doğrulanabilir yayın zamanı, yayıncı ve orijinal kaynak bağlantısı olmadan yayımlanmaz. Yalnızca sunucu rolü haber tablolarına yazabilir. Kullanıcı tablolarında RLS zorunludur.
 
+## Eski Firebase verisini bir defaya mahsus aktarma
+
+Eski Firestore kayıtlarını korumak gerekiyorsa GitHub Actions içindeki migrate-firebase-to-supabase.yml akışını elle çalıştırıp onay alanına MIGRATE yaz. Bunun için FIREBASE_SERVICE_ACCOUNT_JSON ve SUPABASE_SERVICE_ROLE_KEY secrets gerekir. Aktarım eski Firebase verisini silmez. Eski Firebase projesini ancak aktarım sayıları ve kullanıcı eşleştirmesi doğrulandıktan sonra kapat.
+
 ## Testler
 Backend:
 python -m pip install -r ESIK/backend/requirements.txt
