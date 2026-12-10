@@ -228,14 +228,13 @@ def validate_document(doc: dict[str, Any], now_ms: int | None = None) -> None:
         raise ValueError("Expired content cannot be stored")
 
 def firestore_client() -> Any:
+    raw = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
+    if not raw:
+        raise RuntimeError("FIREBASE_SERVICE_ACCOUNT_JSON is missing from GitHub Actions secrets.")
     import firebase_admin
     from firebase_admin import credentials, firestore
     if not firebase_admin._apps:
-        raw = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
-        if raw:
-            firebase_admin.initialize_app(credentials.Certificate(json.loads(raw)))
-        else:
-            firebase_admin.initialize_app()
+        firebase_admin.initialize_app(credentials.Certificate(json.loads(raw)))
     return firestore.client()
 
 def remove_expired(db: Any, now_ms: int) -> int:
@@ -252,13 +251,15 @@ def remove_expired(db: Any, now_ms: int) -> int:
 
 def run() -> dict[str, int]:
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is missing from GitHub Actions secrets.")
     feeds = feeds_from_environment()
     entries = collect_entries(feeds, now_ms)
     groups = group_stories(entries)
     db = firestore_client()
     deleted = remove_expired(db, now_ms)
     written = failed = 0
-    api_key = os.getenv("GEMINI_API_KEY")
     for group in groups:
         try:
             summary = ai_summary(group, api_key)
