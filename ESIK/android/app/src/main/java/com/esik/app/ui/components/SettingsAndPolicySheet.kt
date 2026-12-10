@@ -83,6 +83,7 @@ fun SettingsAndPolicySheet(state: EsikUiState, viewModel: EsikViewModel, onDismi
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK"))) }) { Text("Kaynak kodu") }
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/privacy.html"))) }) { Text("Gizlilik") }
+                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/public-site/editorial-policy.html"))) }) { Text("Editoryal ilkeler") }
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/slhkurt/ESIK/blob/main/ACCOUNT_DELETION.md"))) }) { Text("Hesap silme talebi") }
             }
             Text("Anonim hesap kimliği: ${firebaseUid ?: "Hazırlanıyor"}", style = MaterialTheme.typography.bodySmall)
