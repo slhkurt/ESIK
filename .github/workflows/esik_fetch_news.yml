@@ -4,12 +4,12 @@ on:
     - cron: "*/15 * * * *"
   workflow_dispatch:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
     paths:
       - "ESIK/backend/**"
       - ".github/workflows/esik_fetch_news.yml"
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "ESIK/backend/**"
       - ".github/workflows/esik_fetch_news.yml"
