@@ -28,6 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Resolve the reusable QA implementation from the central repository's current main branch.
   android-qa:
     uses: slhkurt/QA_TEST_MANAGER/.github/workflows/app-qa-reusable-v2.yml@main
     with:
