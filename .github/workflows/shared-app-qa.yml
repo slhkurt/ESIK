@@ -23,6 +23,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: esik-app-qa-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   android-qa:
     uses: slhkurt/QA_TEST_MANAGER/.github/workflows/app-qa-reusable-v2.yml@main
